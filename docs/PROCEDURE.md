@@ -362,6 +362,17 @@ Yaesu FT-817/818 met SCU-17: CAT gaat via **poort A** (Zoek mijn set vindt die);
 dan niet meer nodig. Het vermogen kan de FT-817/818 niet via CAT instellen of doorgeven: stel het
 op de set zelf in en laat het veld *Zendvermogen* leeg.
 
+Yaesu FT-991 / FT-991A (nog niet getest door PD3PAM): de set heeft één USB-chip (CP2105) met twee
+poorten. CAT gaat via de **Enhanced COM Port** (poort A, `...CP2105...-if00`); de *Standard COM Port*
+(poort B, `-if01`) opent Zoek mijn set nooit. Laat in de set **033 CAT RTS** op **ON** (standaard) en
+**031 CAT RATE** op 4800 (standaard), 9600, 19200 of 38400: Zoek mijn set probeert die vier, 4800
+eerst. Zet DATA IN SELECT op **REAR**, zodat het geluid via USB komt.
+
+Waarom werden de FT-991, Kenwood TS-2000, TM-D710 en TS-790 eerder niet gevonden? Bij het zoeken zette
+de Pi RTS op de CAT-poort uit (zodat een set niet per ongeluk gaat zenden). Hamlib weigert dat bij
+sets die RTS/CTS-handshake gebruiken (melding *Invalid configuration*). Bij die sets laat de Pi RTS
+nu met rust, net zoals rigctld ze later opent.
+
 **Vóór Zoek mijn set:** zet PTT via RTS/DTR in de set uit (IC-9700: *USB SEND* = OFF) en zorg voor
 een goede antenne of dummyload. Opent de Pi een poort waarop PTT via RTS staat, dan kan de set kort
 gaan zenden.
