@@ -143,6 +143,7 @@ via de hotspot.
 | H13 | EP | Bestand op GitHub/website zetten; op de eindpost **Ophalen** met de link | Frequentie en disciplines overgenomen; daarna knop *Opnieuw ophalen* | ☐ |
 | H14 | SP, EP | Status op alle Pi's | Overal dezelfde *Netwerkinstellingen: … versie … door …* | ☐ |
 | H11 | SP | FT-818 + SCU-17 (steunpunt): Zoek mijn set | FT-818 gevonden; PTT en frequentie werken (of: terug naar RTS als het niet lukt) | ☐ |
+| H11b | SP, EP | FT-991/991A (of TS-2000, TM-D710, TS-790) via USB: Zoek mijn set | Set gevonden (FT-991 meestal op 4800 baud) → **Gebruiken**; frequentie en PTT via CAT werken | ☐ |
 | H15 | SP, EP | Zonder internet: Status → **Controleren op nieuwe versie** | Rode melding *Geen verbinding met GitHub…*; niets veranderd | ☐ |
 | H16 | SP, EP | Met netwerkkabel: **Controleren op nieuwe versie** | *Er is een nieuwe versie* of *Je hebt al de nieuwste versie* | ☐ |
 | H17 | SP | Steunpunt met een M/ETHANE in de wachtrij (eindpost uit): Controleren | Rode waarschuwing over de wachtrij boven de knop | ☐ |

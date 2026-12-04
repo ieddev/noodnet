@@ -39,7 +39,7 @@ MODELLEN = [
     (3068, "Icom", "IC-9100", [19200, 115200, 9600]),
     (3044, "Icom", "IC-910", [19200, 9600]),
     (3071, "Icom", "ID-5100", [19200, 9600]),
-    (1035, "Yaesu", "FT-991 / FT-991A", [38400, 9600, 4800]),
+    (1035, "Yaesu", "FT-991 / FT-991A", [4800, 38400, 9600, 19200]),   # menu 031 CAT RATE, standaard 4800
     (1041, "Yaesu", "FT-818", [38400, 9600, 4800]),
     (1020, "Yaesu", "FT-817", [38400, 9600, 4800]),
     (1022, "Yaesu", "FT-857", [38400, 9600, 4800]),
@@ -53,6 +53,10 @@ MODELLEN = [
     (2007, "Kenwood", "TS-790", [4800, 9600]),
 ]
 MODEL_NAAM = {m: f"{merk} {naam}" for m, merk, naam, _ in MODELLEN}
+# Sets waarvoor Hamlib RTS/CTS-handshake gebruikt (serial_handshake HARDWARE). Daar weigert Hamlib rts_state=OFF met
+# "cannot set RTS with hardware handshake" (Invalid configuration): zo werd bijv. een FT-991 nooit gevonden.
+# Bij deze sets bij het zoeken RTS met rust laten, net zoals rigctld ze later opent. (Overgenomen uit AX25Chat.)
+HANDSHAKE_HW = {1035, 2014, 2034, 2007}      # FT-991/991A, TS-2000, TM-D710, TS-790
 SNELHEDEN = [4800, 9600, 19200, 38400, 57600, 115200]
 
 
@@ -365,9 +369,10 @@ def kandidaten(poortnaam):
 
 def probeer(model, poort, baud, timeout=4):
     """rigctl -m model -r poort -s baud f -> frequentie in Hz of None."""
+    conf = "timeout=500,retry=0,dtr_state=OFF" if model in HANDSHAKE_HW else \
+        "timeout=500,retry=0,rts_state=OFF,dtr_state=OFF"
     try:
-        r = subprocess.run([RIGCTL, "-m", str(model), "-r", poort, "-s", str(baud),
-                            "-C", "timeout=500,retry=0,rts_state=OFF,dtr_state=OFF", "f"],
+        r = subprocess.run([RIGCTL, "-m", str(model), "-r", poort, "-s", str(baud), "-C", conf, "f"],
                            capture_output=True, text=True, timeout=timeout)
     except (OSError, subprocess.TimeoutExpired):
         return None
