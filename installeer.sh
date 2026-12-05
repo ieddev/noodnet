@@ -6,6 +6,7 @@
 #
 #     bash <(curl -sL https://raw.githubusercontent.com/ieddev/noodnet/main/installeer.sh)
 #
+#  Op een laptop of pc (Debian, Ubuntu, Linux Mint) start dezelfde opdracht pc/installeer_pc.sh.
 #  Nog een keer draaien = bijwerken (instellingen blijven bewaard).
 #  Opnieuw alle vragen beantwoorden:   ... installeer.sh --opnieuw
 # =============================================================================
@@ -35,6 +36,11 @@ if [ "${NOODNET_UIT_BRON:-0}" != "1" ]; then
   fi
   echo "   versie: $(git -C "$BRON" log -1 --format='%h %cd' --date=format:'%Y-%m-%d %H:%M')"
   NOODNET_UIT_BRON=1 exec bash "$BRON/installeer.sh" "$@"
+fi
+
+# Geen Raspberry Pi? Dan de installatie voor een laptop of pc (Debian, Ubuntu, Linux Mint)
+if ! grep -qi "raspberry pi" /proc/device-tree/model 2>/dev/null && [ ! -f "$DOEL/rol" ]; then
+  exec bash "$BRON/pc/installeer_pc.sh" "$@"
 fi
 
 # ---------------------------------------------------------------------------

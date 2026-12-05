@@ -31,7 +31,8 @@ import time
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 BRUG = os.path.join(SCRIPT_DIR, "steunpunt_brug.py")
 NETWERK = os.path.join(SCRIPT_DIR, "noodnet_netwerk.json")
-LXMF_DIR = os.path.expanduser(os.environ.get("NOODNET_LXMF_DIR", "~/.reticulum/lxmf"))
+RNS_DIR = os.path.expanduser(os.environ.get("NOODNET_RNS_DIR", "~/.reticulum"))
+LXMF_DIR = os.path.expanduser(os.environ.get("NOODNET_LXMF_DIR", os.path.join(RNS_DIR, "lxmf")))
 
 
 INSTELLINGEN = os.path.join(SCRIPT_DIR, "steunpunt_instellingen.json")

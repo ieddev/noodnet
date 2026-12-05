@@ -53,7 +53,9 @@ BRUG_FILE = os.path.join(MAP, "steunpunt_brug.py")
 KAART_SCRIPT = os.path.join(MAP, "maak_kaart.py")
 KAART_HTML = os.path.join(MAP, "kaart_web.html")
 WW_FILE = os.path.join(MAP, "web_wachtwoord.json")
-LXMF_DIR = os.path.expanduser(os.environ.get("NOODNET_LXMF_DIR", "~/.reticulum/lxmf"))
+PC = os.environ.get("NOODNET_PC") == "1"
+RNS_DIR = os.path.expanduser(os.environ.get("NOODNET_RNS_DIR", "~/.reticulum"))
+LXMF_DIR = os.path.expanduser(os.environ.get("NOODNET_LXMF_DIR", os.path.join(RNS_DIR, "lxmf")))
 GEHOORD_FILE = os.path.join(LXMF_DIR, "gehoord.json")
 AANMELD_FILE = os.path.join(LXMF_DIR, "aanmeldingen.json")
 WACHTRIJ_FILE = os.path.join(LXMF_DIR, "brug_wachtrij.json")
@@ -62,10 +64,12 @@ RONDZENDING_FILE = os.path.join(LXMF_DIR, "rondzending.json")
 BERICHTEN_FILE = os.path.join(LXMF_DIR, "berichten.json")
 ALLEN_MAX = 300
 ID_FILE = os.path.join(LXMF_DIR, "gateway.id")
-RNS_CONFIG = os.path.expanduser(os.environ.get("NOODNET_RNS_CONFIG", "~/.reticulum/config"))
+RNS_CONFIG = os.path.expanduser(os.environ.get("NOODNET_RNS_CONFIG", os.path.join(RNS_DIR, "config")))
 
 DIENSTEN = [("noodnet-rigctld", "CAT-besturing set (rigctld)"), ("direwolf", "Direwolf (2 m)"), ("rnsd", "Reticulum (LoRa)"), ("noodnet-brug", "Steunpunt-brug"),
             ("noodnet-download", "Downloadpagina (app)")]
+if PC:                                         # op een pc geen downloadpagina (poort 80)
+    DIENSTEN = [d for d in DIENSTEN if d[0] != "noodnet-download"]
 SYSTEMCTL = os.environ.get("NOODNET_SYSTEMCTL", "systemctl")
 SUDO = os.environ.get("NOODNET_SUDO", "sudo")
 JOURNALCTL = os.environ.get("NOODNET_JOURNALCTL", "journalctl")
@@ -735,6 +739,13 @@ def pagina(actief, inhoud, inst, melding=""):
 <style>{CSS}</style></head><body>
 <header>{beheer.html_versie()}<b>{e(naam)}</b><span>{e(inst.get('roepnaam') or '')} &middot; Noodnet beheer</span></header>
 <nav>{nav}</nav><main>{melding}{inhoud}</main>{beheer.TIJD_SCRIPT % CSRF}</body></html>"""
+
+
+if beheer.PC:                                   # op een pc: 'de Pi' wordt 'deze computer'
+    _pagina_pi = pagina
+
+    def pagina(*a, **k):
+        return beheer.pc_tekst(_pagina_pi(*a, **k))
 
 
 def meldingen(ok=None, fouten=(), let=()):

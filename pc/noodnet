@@ -1,0 +1,159 @@
+#!/bin/bash
+# =============================================================================
+#  Noodnet op een laptop of pc: starten, stoppen en van rol wisselen.
+#
+#     noodnet start steunpunt     steunpunt starten (eindpost stopt eerst)
+#     noodnet start eindpost      eindpost starten (steunpunt stopt eerst)
+#     noodnet stop                alles stoppen
+#     noodnet status              wat draait er?
+#     noodnet open                beheerpagina openen
+#     noodnet herstart            de actieve rol opnieuw starten (na bijwerken)
+#     noodnet verwijderen         Noodnet van deze computer halen
+#
+#  Er draait altijd hoogstens één rol. Beide rollen houden hun eigen instellingen.
+# =============================================================================
+BASIS="$HOME/noodnet"
+VENV="$HOME/noodnet-venv"
+UD="$HOME/.config/systemd/user"
+ACTIEF_FILE="$BASIS/actief"
+GELUID_FILE="$BASIS/geluid_profiel"
+SP_DIENSTEN="noodnet-rigctld direwolf rnsd noodnet-brug noodnet-web"
+EP_DIENSTEN="noodnet-rigctld direwolf noodnet-eindpost noodnet-eindpost-web nodered"
+ALLE_DIENSTEN="noodnet-web noodnet-brug rnsd noodnet-eindpost-web noodnet-eindpost nodered direwolf noodnet-rigctld noodnet-wakker"
+
+# Meldingen: in een terminal als tekst, vanuit het menu als bureaubladmelding
+melding() {
+  echo "$*"
+  [ -t 1 ] || { command -v notify-send >/dev/null 2>&1 && notify-send -a Noodnet "Noodnet" "$*" 2>/dev/null; } || true
+}
+fout() { melding "FOUT: $*"; exit 1; }
+
+diensten_van() { [ "$1" = steunpunt ] && echo "$SP_DIENSTEN" || echo "$EP_DIENSTEN"; }
+
+# --- Gebruikersdiensten maken uit de dienstbestanden van de Pi --------------------------
+maak_diensten() {
+  local rol="$1" map="$BASIS/$1" f naam
+  mkdir -p "$UD"
+  for f in "$map"/diensten/*.service; do
+    naam="$(basename "$f")"
+    sed -e "/^User=/d" -e "/^Group=/d" \
+        -e "s#WantedBy=multi-user.target#WantedBy=default.target#" \
+        -e "s#mosquitto.service##g" -e "s#network-online.target##g" \
+        -e "s#@MAP@#$map#g" -e "s#@VENV@#$VENV#g" -e "s#@NR@#$BASIS/node-red#g" \
+        -e "s#/bin/rnsd --service#/bin/rnsd --config $BASIS/reticulum --service#" \
+        -e "/^\[Service\]/a Environment=NOODNET_PC=1 NOODNET_RNS_DIR=$BASIS/reticulum NOODNET_MAP=$map NOODNET_SYSTEMCTL=$BASIS/bin/noodnet-systemctl NOODNET_SUDO=$BASIS/bin/noodnet-sudo NOODNET_JOURNALCTL=$BASIS/bin/noodnet-journalctl" \
+        "$f" > "$UD/$naam"
+  done
+  systemctl --user daemon-reload
+}
+
+# --- Geluidskaart van de set losmaken van PulseAudio/PipeWire ----------------------------
+# Anders kan het bureaublad de USB-geluidskaart van de set kiezen (systeemgeluiden gaan dan de
+# zender in) of bezet houden (dan kan Direwolf hem niet openen).
+geluid_los() {
+  local map="$1" kaart nr pa profiel
+  command -v pactl >/dev/null 2>&1 || return 0
+  kaart="$(sed -n 's/^ADEVICE plughw:CARD=\([^,]*\),.*/\1/p' "$map/direwolf.conf" 2>/dev/null | head -1)"
+  [ -n "$kaart" ] && [ -e "/proc/asound/$kaart" ] || return 0
+  nr="$(basename "$(readlink -f "/proc/asound/$kaart")" | sed 's/^card//')"
+  pa="$(pactl list cards 2>/dev/null | awk -v n="$nr" '
+        /^Card #/ {naam=""} /^\tName: / {naam=$2}
+        /alsa.card = / {gsub(/"/,"",$3); if ($3==n && naam!="") {print naam; exit}}')"
+  [ -n "$pa" ] || return 0
+  profiel="$(pactl list cards 2>/dev/null | awk -v k="$pa" '
+        /^\tName: / {deze=($2==k)} deze && /^\tActive Profile: / {print $3; exit}')"
+  [ "$profiel" = "off" ] && return 0
+  echo "$pa $profiel" > "$GELUID_FILE"
+  pactl set-card-profile "$pa" off 2>/dev/null && echo "   Geluidskaart '$kaart' losgemaakt van het bureaublad (alleen voor Noodnet)."
+}
+geluid_terug() {
+  [ -f "$GELUID_FILE" ] || return 0
+  read -r pa profiel < "$GELUID_FILE"
+  command -v pactl >/dev/null 2>&1 && [ -n "$profiel" ] && pactl set-card-profile "$pa" "$profiel" 2>/dev/null
+  rm -f "$GELUID_FILE"
+}
+
+wacht_op_poort() {   # poort, seconden
+  for _ in $(seq "$2"); do
+    (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null && return 0
+    sleep 1
+  done
+  return 1
+}
+
+open_url() { command -v xdg-open >/dev/null 2>&1 && (xdg-open "$1" >/dev/null 2>&1 &) ; }
+
+stop_alles() {
+  systemctl --user stop $ALLE_DIENSTEN 2>/dev/null
+  geluid_terug
+  rm -f "$ACTIEF_FILE"
+}
+
+start_rol() {
+  local rol="$1"
+  [ "$rol" = steunpunt ] || [ "$rol" = eindpost ] || fout "Kies 'steunpunt' of 'eindpost'."
+  [ -d "$BASIS/$rol" ] || fout "Noodnet is niet (goed) geïnstalleerd: $BASIS/$rol ontbreekt. Draai noodnet-bijwerken."
+  if ! id -nG | tr ' ' '\n' | grep -qx dialout; then
+    melding "Let op: je bent nog niet ingelogd met toegang tot de USB-poorten (groep dialout). Log uit en weer in, of herstart de computer. Tot die tijd werken de set en de RNodes niet."
+  fi
+  if [ "$rol" = eindpost ] && systemctl is-active -q nodered 2>/dev/null; then
+    melding "Let op: er draait al een Node-RED als systeemdienst op poort 1880. Stop die eerst (sudo systemctl stop nodered)."
+  fi
+  melding "Noodnet $rol wordt gestart…"
+  stop_alles
+  maak_diensten "$rol"
+  geluid_los "$BASIS/$rol"
+  echo "$rol" > "$ACTIEF_FILE"
+  systemctl --user start noodnet-wakker 2>/dev/null
+  for d in $(diensten_van "$rol"); do
+    systemctl --user start "$d" || melding "Dienst $d start niet; zie: journalctl --user -u $d"
+    [ "$d" = rnsd ] && sleep 3
+  done
+  if wacht_op_poort 8080 30; then
+    melding "Noodnet $rol draait. Beheerpagina: http://localhost:8080 (gebruiker: beheer)"
+    open_url "http://localhost:8080"
+  else
+    fout "De beheerpagina start niet. Kijk met: journalctl --user -u $( [ "$rol" = steunpunt ] && echo noodnet-web || echo noodnet-eindpost-web)"
+  fi
+  if [ "$rol" = eindpost ] && wacht_op_poort 1880 90; then
+    sleep 3; open_url "http://localhost:1880/ui"
+  fi
+}
+
+status() {
+  local rol; rol="$(cat "$ACTIEF_FILE" 2>/dev/null)"
+  if [ -z "$rol" ]; then echo "Noodnet staat uit."; return; fi
+  echo "Actief: $rol   (beheerpagina http://localhost:8080)"
+  for d in $(diensten_van "$rol") noodnet-wakker; do
+    printf '  %-24s %s\n' "$d" "$(systemctl --user is-active "$d" 2>/dev/null)"
+  done
+  [ "$rol" = eindpost ] && printf '  %-24s %s\n' "mosquitto (systeem)" "$(systemctl is-active mosquitto 2>/dev/null)"
+}
+
+verwijderen() {
+  echo "Noodnet van deze computer verwijderen."
+  read -r -p "Doorgaan? [j/N] " a; [ "$a" = j ] || [ "$a" = J ] || exit 0
+  stop_alles
+  for d in $ALLE_DIENSTEN; do rm -f "$UD/$d.service"; done
+  systemctl --user daemon-reload
+  rm -f "$HOME/.local/share/applications/"noodnet-*.desktop "$HOME/.local/share/icons/hicolor/scalable/apps/noodnet.svg"
+  rm -rf "$VENV" "$HOME/noodnet-bron"
+  sudo rm -f /etc/udev/rules.d/99-noodnet.rules /etc/mosquitto/conf.d/noodnet.conf 2>/dev/null
+  echo
+  echo "Je instellingen, vrijwilligers, logboeken en de sleutel van het steunpunt staan nog in $BASIS."
+  read -r -p "Ook die map verwijderen? Dit kan niet ongedaan worden. [j/N] " a
+  if [ "$a" = j ] || [ "$a" = J ]; then rm -rf "$BASIS"; echo "Verwijderd."; else echo "Bewaard: $BASIS"; fi
+  rm -f "$HOME/.local/bin/noodnet-bijwerken" "$HOME/.local/bin/noodnet"
+  echo "Noodnet is verwijderd. De pakketten (Direwolf, Hamlib, Mosquitto, Node-RED) zijn blijven staan;"
+  echo "verwijder die eventueel met apt als je ze niet meer gebruikt."
+}
+
+case "$1" in
+  start)      start_rol "$2" ;;
+  stop)       stop_alles; melding "Noodnet is gestopt." ;;
+  herstart)   r="$(cat "$ACTIEF_FILE" 2>/dev/null)"; [ -n "$r" ] && start_rol "$r" || echo "Noodnet staat uit." ;;
+  status)     status ;;
+  open)       open_url "http://localhost:8080" ;;
+  verwijderen) verwijderen ;;
+  *) sed -n '3,13p' "$0" | sed 's/^# \{0,1\}//' ;;
+esac

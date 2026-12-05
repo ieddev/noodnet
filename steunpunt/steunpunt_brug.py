@@ -114,7 +114,8 @@ WHITELIST_FILE = os.path.join(SCRIPT_DIR, "witte_lijst.txt")
 UNKNOWN_SENDERS_FILE = os.path.join(SCRIPT_DIR, "onbekende_afzenders.txt")
 NETWERK_FILE = os.path.join(SCRIPT_DIR, "noodnet_netwerk.json")
 
-storage_path = os.path.expanduser("~/.reticulum/lxmf")
+RNS_DIR = os.path.expanduser(os.environ.get("NOODNET_RNS_DIR", "~/.reticulum"))   # op een pc: eigen map
+storage_path = os.path.join(RNS_DIR, "lxmf")
 os.makedirs(storage_path, exist_ok=True)
 IDENTITY_FILE = os.path.join(storage_path, "gateway.id")
 OUTBOX_FILE = os.path.join(storage_path, "brug_wachtrij.json")
@@ -734,7 +735,7 @@ threading.Thread(target=sender_loop, daemon=True).start()
 # Reticulum / LXMF
 # ---------------------------------------------------------------------------
 
-rns = RNS.Reticulum()
+rns = RNS.Reticulum(configdir=RNS_DIR)
 if not getattr(rns, "is_connected_to_shared_instance", True):
     # rnsd draait (nog) niet: niet zelf de RNodes openen, maar stoppen; systemd probeert het zo opnieuw
     log("[!] Reticulum (rnsd) draait nog niet; de brug stopt en probeert het over 10 s opnieuw.")

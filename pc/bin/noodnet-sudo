@@ -1,0 +1,6 @@
+#!/bin/bash
+# Noodnet op een pc: 'sudo -n <opdracht>' van de beheerpagina zonder sudo uitvoeren (de diensten
+# draaien als jouw eigen gebruiker). Klok zetten en uitschakelen doet Noodnet op een pc niet.
+[ "$1" = "-n" ] && shift
+case "$(basename "$1")" in date) echo "Op een pc zet Noodnet de klok niet." >&2; exit 1;; esac
+exec "$@"

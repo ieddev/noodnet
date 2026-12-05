@@ -4,6 +4,7 @@
     VRIJWILLIGER.md -> Noodnet-vrijwilliger.pdf (vrijwilligers: RNode en app)
     BEHEERDER.md    -> Noodnet-beheerder.pdf    (beheerder van een steunpunt, kort)
     TESTPLAN.md     -> Noodnet-testplan.pdf     (afvinklijst om af te drukken, A4 liggend)
+    PC.md           -> Noodnet-pc.pdf           (Noodnet op een laptop of pc)
 
 Nodig op de pc waarop je hem maakt (niet op de Pi):
     pip install markdown qrcode pypdf playwright && playwright install chromium
@@ -60,6 +61,15 @@ DOCUMENTEN = {
         voorblad="noodnet-noodsteunpunt.svg", qr2="Nieuwste handleiding",
         nieuwe_pagina=set(), schema={},
         inhoud_eigen_pagina=False, achterblad="zakkaart_beheer"),
+    "pc": dict(
+        bron="PC.md", uit="Noodnet-pc.pdf",
+        label="Noodnet &middot; op een laptop of pc", titel="Noodnet op<br>een laptop of pc",
+        voettitel="Noodnet op een laptop of pc",
+        pdftitel="Noodnet - op een laptop of pc",
+        sub="Noodsteunpunt of Eindpost testen op Debian, Ubuntu of Linux Mint, zonder Raspberry Pi.",
+        voorblad="noodnet-overzicht.svg", qr2="Nieuwste handleiding",
+        nieuwe_pagina=set(), schema={},
+        inhoud_eigen_pagina=False, achterblad="zakkaart_pc"),
     "testplan": dict(
         bron="TESTPLAN.md", uit="Noodnet-testplan.pdf", soort="testplan",
         voettitel="Testplan", pdftitel="Noodnet - testplan",
@@ -215,6 +225,34 @@ def zakkaart_beheer():
  </div>
 </div>
 </section>""" % (rijen, gegevens)
+
+
+def zakkaart_pc():
+    opdrachten = [("noodnet start steunpunt", "steunpunt starten"), ("noodnet start eindpost", "eindpost starten"),
+                  ("noodnet stop", "alles stoppen"), ("noodnet status", "wat draait er?"),
+                  ("noodnet-bijwerken", "nieuwste versie"), ("journalctl --user -u &lt;dienst&gt;", "logboek van een dienst")]
+    rijen = "".join('<tr><td class="opdr">%s</td><td>%s</td></tr>' % o for o in opdrachten)
+    return """
+<section class="invulblad zakkaart">
+<h2 id="zakkaart">Zakkaart</h2>
+<p class="klein">Knip uit langs de stippellijn en leg bij je computer.</p>
+<div class="knip">
+ <div class="kaartje">
+  <div class="kaartkop">NOODNET OP DEZE COMPUTER</div>
+  <p class="kort">Menu: <b>Noodnet steunpunt</b>, <b>Noodnet eindpost</b>, <b>Noodnet stoppen</b>. Er draait één rol tegelijk.</p>
+  <table class="methane opdrachten">%s</table>
+ </div>
+ <div class="kaartje">
+  <div class="kaartkop">ADRESSEN</div>
+  <p class="kort">Beheerpagina: <b>http://localhost:8080</b> &middot; gebruiker <b>beheer</b></p>
+  <p class="kort">M/ETHANE-scherm (eindpost): <b>http://localhost:1880/ui</b></p>
+  <div class="kaartkop klein-kop">VOOR HET STARTEN</div>
+  <ol class="kort"><li>Set, interface en RNodes aansluiten</li><li>Slaapstand van de computer uit</li>
+  <li>Rol starten via het menu</li><li><b>Status</b>: alles groen</li></ol>
+  <p class="kort" style="margin-top:4pt">Geen wachtwoorden op deze kaart.</p>
+ </div>
+</div>
+</section>""" % rijen
 
 
 def invulblad_station():

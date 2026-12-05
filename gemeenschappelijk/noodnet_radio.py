@@ -27,7 +27,11 @@ MAP = os.path.dirname(os.path.abspath(__file__))
 RADIO_FILE = os.path.join(MAP, "radio_instellingen.json")
 DIREWOLF_CONF = os.path.join(MAP, "direwolf.conf")
 HOTSPOT_FILE = os.path.join(MAP, "hotspot.json")
-RNS_CONFIG = os.path.expanduser(os.environ.get("NOODNET_RNS_CONFIG", "~/.reticulum/config"))
+PC = os.environ.get("NOODNET_PC") == "1"          # laptop/pc in plaats van een Raspberry Pi
+RNS_DIR = os.path.expanduser(os.environ.get("NOODNET_RNS_DIR", "~/.reticulum"))
+RNS_CONFIG = os.path.expanduser(os.environ.get("NOODNET_RNS_CONFIG", os.path.join(RNS_DIR, "config")))
+SYSTEMCTL = os.environ.get("NOODNET_SYSTEMCTL", "systemctl")
+JOURNALCTL = os.environ.get("NOODNET_JOURNALCTL", "journalctl")
 ASOUND_CARDS = os.environ.get("NOODNET_ASOUND_CARDS", "/proc/asound/cards")
 SERIAL_BY_ID = os.environ.get("NOODNET_SERIAL_BY_ID", "/dev/serial/by-id")
 NMCLI = os.environ.get("NOODNET_NMCLI", "nmcli")
@@ -126,7 +130,9 @@ def _poortletter(naam):
 
 def raad_aan(kaarten, poorten):
     """Eerste voorstel: USB-geluidskaart en (bij Yaesu SCU-17 / Icom) de standaardpoort voor PTT."""
-    kaart = next((k for k, b in kaarten if "USB" in b or "CODEC" in k.upper()), kaarten[0][0] if kaarten else "")
+    # Op een pc nooit vanzelf de ingebouwde geluidskaart (microfoon/luidspreker van de laptop) kiezen
+    reserve = "" if PC else (kaarten[0][0] if kaarten else "")
+    kaart = next((k for k, b in kaarten if "USB" in b or "CODEC" in k.upper()), reserve)
     ptt = ""
     for pad, _ in poorten:
         n = os.path.basename(pad).lower()
@@ -192,6 +198,9 @@ def maak_reticulum(r, net):
     """Volledige ~/.reticulum/config voor een steunpunt: transport aan, alleen de RNodes."""
     lora = (net or {}).get("lora") or {}
     ifac = ((net or {}).get("ifac_netwerknaam") or "", (net or {}).get("ifac_wachtwoord") or "")
+    # Op een pc een eigen Reticulum-instantie, los van bijv. Sideband/NomadNet van de gebruiker zelf
+    pc_instantie = ("  instance_name = noodnet\n  shared_instance_port = 37438\n  instance_control_port = 37439\n"
+                    if PC else "")
     delen = [f"""# Gemaakt door de Noodnet-beheerpagina ({time.strftime('%Y-%m-%d %H:%M')}).
 # Wijzig via de beheerpagina (tabbladen Radio en Netwerk).
 
@@ -199,7 +208,7 @@ def maak_reticulum(r, net):
   enable_transport = Yes
   share_instance = Yes
   panic_on_interface_error = No
-
+{pc_instantie}
 [logging]
   loglevel = 4
 
@@ -245,7 +254,7 @@ def _uit(cmd):
 def hotspot_status():
     h = lees(HOTSPOT_FILE, {}) or {}
     actief = _uit([NMCLI, "-t", "-f", "NAME,TYPE,DEVICE", "con", "show", "--active"])
-    aan = _uit(["systemctl", "is-active", "noodnet-ap"]).strip() == "active"
+    aan = _uit([SYSTEMCTL, "is-active", "noodnet-ap"]).strip() == "active"
     clients = 0
     st = _uit(["iw", "dev", "wlan0", "station", "dump"])
     if st:
@@ -261,6 +270,8 @@ def hotspot_status():
 
 
 def html_hotspot():
+    if PC:
+        return ""
     h = hotspot_status()
     if h["aan"]:
         kop = f"<span class='punt p-ok'></span><b>Hotspot aan</b> &middot; {h['clients']} apparaat/apparaten verbonden"
@@ -288,7 +299,7 @@ def testuitzending(roepnaam, lang=False, wacht=None):
     import noodnet_proto as proto
     if not roepnaam or roepnaam.upper().startswith("N0CALL"):
         return False, ["Stel eerst je eigen roepnaam in."]
-    if _uit(["systemctl", "is-active", "direwolf"]).strip() != "active":
+    if _uit([SYSTEMCTL, "is-active", "direwolf"]).strip() != "active":
         return False, ["Direwolf draait niet. Kies hieronder de geluidskaart en sla op."]
     tekst = f"Noodnet test {roepnaam.upper()} - geen actie nodig"
     frames = [tekst] if not lang else [f"{tekst} ({i}/4) " + "-" * 150 for i in range(1, 5)]
@@ -301,7 +312,7 @@ def testuitzending(roepnaam, lang=False, wacht=None):
     except (OSError, ValueError) as fout:
         return False, [f"Geen verbinding met Direwolf (poort 8001): {fout}"]
     time.sleep(wacht if wacht is not None else (7 if lang else 3))
-    log = _uit(["journalctl", "-u", "direwolf", "--no-pager", "-o", "cat",
+    log = _uit([JOURNALCTL, "-u", "direwolf", "--no-pager", "-o", "cat",
                 "--since", time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(begin - 1))])
     regels = [r.strip() for r in log.splitlines() if ">TEST" in r or "PTT" in r or "rror" in r]
     return True, regels[-8:]
@@ -365,7 +376,7 @@ def zet_niveaus(r=None):
 
 def ontvangen_niveaus(n=6):
     """Laatste 'audio level' van Direwolf (ontvangen packets): [(tijd, niveau)]."""
-    log = _uit(["journalctl", "-u", "direwolf", "--no-pager", "-o", "short-iso", "-n", "400"])
+    log = _uit([JOURNALCTL, "-u", "direwolf", "--no-pager", "-o", "short-iso", "-n", "400"])
     uit = []
     for regel in log.splitlines():
         m = re.search(r"audio level = (\d+)", regel)
@@ -379,7 +390,7 @@ def gehoorde_stations(uren=24, log=None):
     """Stations die Direwolf de laatste uren op 2 m hoorde, uit 'CALL audio level = N(...)'.
     Geeft [{call, laatst (epoch), niveau, niveaus, aantal}], nieuwste eerst."""
     if log is None:
-        log = _uit(["journalctl", "-u", "direwolf", "--no-pager", "-o", "short-iso", "--since", f"-{int(uren)}h"])
+        log = _uit([JOURNALCTL, "-u", "direwolf", "--no-pager", "-o", "short-iso", "--since", f"-{int(uren)}h"])
     st = {}
     for regel in log.splitlines():
         kop, _, bericht = regel.partition(": ")

@@ -1,0 +1,6 @@
+[Unit]
+Description=Noodnet: computer niet laten slapen zolang Noodnet draait
+
+[Service]
+Type=simple
+ExecStart=/bin/bash -c 'systemd-inhibit --what=sleep:idle:handle-lid-switch --who=Noodnet --why="Noodnet is actief" --mode=block sleep infinity || exec systemd-inhibit --what=sleep:idle --who=Noodnet --why="Noodnet is actief" --mode=block sleep infinity || exec sleep infinity'

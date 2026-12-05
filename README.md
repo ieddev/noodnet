@@ -38,6 +38,10 @@ bash <(curl -sL https://raw.githubusercontent.com/ieddev/noodnet/main/installeer
 
 Bijwerken: op de beheerpagina (Status → *Noodnet bijwerken*) of via ssh met `noodnet-bijwerken` (instellingen blijven bewaard).
 
+**Op een laptop of pc** (Debian, Ubuntu, Linux Mint) werkt dezelfde opdracht: de installatie ziet
+dat het geen Pi is en installeert steunpunt én eindpost als programma (één tegelijk actief, starten
+via het menu). Zie [docs/PC.md](docs/PC.md) en [Noodnet-pc.pdf](docs/Noodnet-pc.pdf).
+
 De volledige procedure staat in [docs/PROCEDURE.md](docs/PROCEDURE.md), en om af te drukken
 als PDF: [docs/Noodnet-procedure.pdf](docs/Noodnet-procedure.pdf).
 

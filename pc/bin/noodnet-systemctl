@@ -1,0 +1,10 @@
+#!/bin/bash
+# Noodnet op een pc: de beheerpagina roept 'systemctl' aan zoals op de Pi; hier gaat dat naar de
+# gebruikersdiensten (systemctl --user). Mosquitto is een systeemdienst: alleen opvragen.
+for a in "$@"; do
+  case "$a" in mosquitto|mosquitto.service)
+    case "$1" in is-active|status|show) exec systemctl "$@";; *) echo "mosquitto is een systeemdienst" >&2; exit 1;; esac ;;
+  esac
+done
+case "$1" in poweroff|reboot|halt|suspend|hibernate) echo "Niet op een pc." >&2; exit 1;; esac
+exec systemctl --user "$@"

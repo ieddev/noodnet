@@ -18,7 +18,9 @@ import time
 import zipfile
 
 MAP = os.path.dirname(os.path.abspath(__file__))
-LXMF_DIR = os.path.expanduser(os.environ.get("NOODNET_LXMF_DIR", "~/.reticulum/lxmf"))
+PC = os.environ.get("NOODNET_PC") == "1"          # laptop/pc in plaats van een Raspberry Pi
+RNS_DIR = os.path.expanduser(os.environ.get("NOODNET_RNS_DIR", "~/.reticulum"))
+LXMF_DIR = os.path.expanduser(os.environ.get("NOODNET_LXMF_DIR", os.path.join(RNS_DIR, "lxmf")))
 SUDO = os.environ.get("NOODNET_SUDO", "sudo")
 DATE = os.environ.get("NOODNET_DATE", "/usr/bin/date")
 TIMEDATECTL = os.environ.get("NOODNET_TIMEDATECTL", "timedatectl")
@@ -149,6 +151,16 @@ def tijd_gesynchroniseerd():
         return False
 
 
+def pc_tekst(tekst):
+    """Op een pc: 'de Pi' in de teksten van de beheerpagina wordt 'deze computer'."""
+    if not PC:
+        return tekst
+    import re
+    tekst = re.sub(r"\bDe Pi\b(?! OS)", "Deze computer", tekst)
+    tekst = re.sub(r"\bde Pi\b(?! OS)", "deze computer", tekst)
+    return re.sub(r"\bvan de Pi\b", "van deze computer", tekst)
+
+
 def tijd_van_telefoon(ms):
     """Zet de klok van de Pi gelijk aan de telefoon als de Pi geen internettijd heeft
     en meer dan 60 s afwijkt. Geeft een korte tekst voor het log, of None."""
@@ -159,7 +171,7 @@ def tijd_van_telefoon(ms):
     if telefoon < 1.7e9:                     # onzin of voor 2023: negeren
         return None
     verschil = telefoon - time.time()
-    if abs(verschil) < 60 or tijd_gesynchroniseerd():
+    if PC or abs(verschil) < 60 or tijd_gesynchroniseerd():     # een pc regelt zijn eigen klok
         return None
     try:
         r = subprocess.run([SUDO, "-n", DATE, "-s", f"@{int(telefoon)}"], capture_output=True, text=True, timeout=10)
@@ -175,6 +187,8 @@ def tijd_van_telefoon(ms):
 def tijd_tekst():
     if tijd_gesynchroniseerd():
         bron = "internet (NTP)"
+    elif PC:
+        bron = "klok van deze computer"
     else:
         try:
             t = json.load(open(TIJD_FILE, encoding="utf-8"))
@@ -213,6 +227,10 @@ bewaard als <span class="mono">.voor-terugzetten</span>. Daarna worden de dienst
 # ---------------------------------------------------------------------------
 
 def html_pi_knoppen(verborgen):
+    if PC:
+        return """<section><h2>Deze computer</h2><p class="uitleg">Noodnet stoppen of van rol wisselen doe je via het
+menu van je computer: <b>Noodnet stoppen</b>, <b>Noodnet steunpunt</b> of <b>Noodnet eindpost</b>
+(of in een terminal: <span class="mono">noodnet stop</span>). Instellingen blijven bewaard.</p></section>"""
     return f"""<section><h2>Raspberry Pi</h2><p class="uitleg">Haal nooit zomaar de stroom eraf: dan kan de SD-kaart
 beschadigen. Schakel de Pi hier eerst uit en wacht tot het groene lampje niet meer knippert (± 20 seconden).</p>
 <form method="post" action="/pi" class="balk" style="margin-top:0">{verborgen}
@@ -222,7 +240,7 @@ beschadigen. Schakel de Pi hier eerst uit en wacht tot het groene lampje niet me
 
 def pi_actie(actie):
     """Schakelt de Pi uit of herstart hem, 2 s na het antwoord aan de browser. Geeft html of None."""
-    if actie not in ("uit", "herstart"):
+    if PC or actie not in ("uit", "herstart"):
         return None
     import threading
 
@@ -389,6 +407,10 @@ def start_bijwerken():
 
 def html_bijwerken_sectie(verborgen):
     v = noodnet_versie() or "onbekend"
+    if PC:
+        return f"""<section><h2>Noodnet bijwerken</h2><p class="uitleg">Geïnstalleerd: <b>versie {html.escape(v)}</b>.
+Bijwerken: kies in het menu van je computer <b>Noodnet bijwerken</b>, of typ in een terminal
+<span class="mono">noodnet-bijwerken</span>. Instellingen blijven bewaard.</p></section>"""
     bezig = bijwerken_bezig()
     regels, einde = bijwerken_log()
     laatst = ""
@@ -457,6 +479,8 @@ http://10.42.0.1:8080: is de thuis-wifi mislukt, dan staat de hotspot binnen 2 m
 
 def verwerk_bijwerken(f, verborgen, waarschuwing=""):
     """POST /bijwerken. Geeft ('naar', url, melding) of ('html', inhoud)."""
+    if PC:
+        return ("naar", "/status", "fout:Bijwerken gaat op een pc via het menu: Noodnet bijwerken.")
     stap = f.get("stap", "controleer")
     if stap == "start":
         fout = start_bijwerken()

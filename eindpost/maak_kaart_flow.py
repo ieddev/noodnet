@@ -22,7 +22,7 @@ if (![z, x, y].every(Number.isInteger) || z < 0 || z > 20 || x < 0 || y < 0) {
     msg.statusCode = 400; msg.payload = "";
     return [null, msg];
 }
-msg.filename = env.get("HOME") + "/noodnet/kaart/tegels/" + z + "/" + x + "/" + y + ".png";
+msg.filename = (env.get("NOODNET_MAP") || (env.get("HOME") + "/noodnet")) + "/kaart/tegels/" + z + "/" + x + "/" + y + ".png";
 return [msg, null];
 """
 
@@ -38,7 +38,7 @@ msg.headers = {"Content-Type": "text/plain"};
 return msg;
 """
 
-JS_INFO_PAD = r"""msg.filename = env.get("HOME") + "/noodnet/kaart/kaart.json";
+JS_INFO_PAD = r"""msg.filename = (env.get("NOODNET_MAP") || (env.get("HOME") + "/noodnet")) + "/kaart/kaart.json";
 return msg;
 """
 

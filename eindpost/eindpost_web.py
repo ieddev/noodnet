@@ -43,6 +43,8 @@ WW_FILE = os.path.join(MAP, "web_wachtwoord.json")
 
 DIENSTEN = [("noodnet-rigctld", "CAT-besturing set (rigctld)"), ("direwolf", "Direwolf (2 m)"), ("noodnet-eindpost", "Ontvanger (ax25_to_mqtt)"),
             ("mosquitto", "MQTT (Mosquitto)"), ("nodered", "Node-RED (scherm)"), ("noodnet-download", "Startpagina (poort 80)")]
+if os.environ.get("NOODNET_PC") == "1":       # op een pc geen startpagina op poort 80
+    DIENSTEN = [d for d in DIENSTEN if d[0] != "noodnet-download"]
 SYSTEMCTL = os.environ.get("NOODNET_SYSTEMCTL", "systemctl")
 SUDO = os.environ.get("NOODNET_SUDO", "sudo")
 JOURNALCTL = os.environ.get("NOODNET_JOURNALCTL", "journalctl")
@@ -237,6 +239,13 @@ def pagina(actief, inhoud, inst, melding=""):
 <style>{CSS}</style></head><body>
 <header>{beheer.html_versie()}<b>{e(naam)}</b><span>{e(inst.get('roepnaam') or '')} &middot; Noodnet eindpost</span></header>
 <nav>{nav}</nav><main>{melding}{inhoud}</main>{beheer.TIJD_SCRIPT % CSRF}</body></html>"""
+
+
+if beheer.PC:                                   # op een pc: 'de Pi' wordt 'deze computer'
+    _pagina_pi = pagina
+
+    def pagina(*a, **k):
+        return beheer.pc_tekst(_pagina_pi(*a, **k))
 
 
 def meldingen(ok=None, fouten=(), let=()):
