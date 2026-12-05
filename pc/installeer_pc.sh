@@ -148,7 +148,7 @@ rm -f "$UDEV_TMP"
 # brltty (brailleleesregels) pakt op Ubuntu en Mint de CH340-chip van veel RNodes en CAT-kabels af
 # De keuze wordt onthouden in ~/noodnet/brltty: wie een brailleleesregel gebruikt, krijgt geen melding meer.
 BR_KEUZE="$(cat "$BASIS/brltty" 2>/dev/null)"
-if dpkg -s brltty >/dev/null 2>&1 && [ "$BR_KEUZE" != "houden" ]; then
+if dpkg-query -W -f='${Status}' brltty 2>/dev/null | grep -q "ok installed" && [ "$BR_KEUZE" != "houden" ]; then
   if [ -t 0 ]; then
     echo "   Het programma brltty (voor brailleleesregels) staat op deze computer. Het neemt de USB-"
     echo "   poort van veel RNodes en CAT-kabels over (CH340-chip), waardoor die niet werken."
