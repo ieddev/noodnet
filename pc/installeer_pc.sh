@@ -340,7 +340,7 @@ Comment=$3
 Exec=$4
 Icon=noodnet
 Terminal=$5
-Categories=HamRadio;Network;
+Categories=X-Noodnet;
 DESK
 }
 menu noodnet-steunpunt "Noodnet steunpunt" "Deze computer als Noodsteunpunt starten" "$NN start steunpunt" false
@@ -351,6 +351,26 @@ menu noodnet-bijwerken "Noodnet bijwerken" "Noodnet bijwerken naar de nieuwste v
      "bash -c '$HOME/.local/bin/noodnet-bijwerken; echo; read -r -p \"Klaar. Druk op Enter om te sluiten.\" x'" true
 menu noodnet-verwijderen "Noodnet verwijderen" "Noodnet van deze computer halen" \
      "bash -c '$NN verwijderen; echo; read -r -p \"Druk op Enter om te sluiten.\" x'" true
+# Eigen map 'Noodnet' in het menu (Cinnamon, MATE, Xfce, KDE; GNOME toont gewoon de iconen)
+mkdir -p "$HOME/.config/menus/applications-merged" "$HOME/.local/share/desktop-directories"
+cat > "$HOME/.local/share/desktop-directories/noodnet.directory" <<'DIR'
+[Desktop Entry]
+Type=Directory
+Name=Noodnet
+Comment=Noodsteunpunt en Eindpost
+Icon=noodnet
+DIR
+cat > "$HOME/.config/menus/applications-merged/noodnet.menu" <<'MENU'
+<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN" "http://www.freedesktop.org/standards/menu-spec/1.0/menu.dtd">
+<Menu>
+  <Name>Applications</Name>
+  <Menu>
+    <Name>Noodnet</Name>
+    <Directory>noodnet.directory</Directory>
+    <Include><Category>X-Noodnet</Category></Include>
+  </Menu>
+</Menu>
+MENU
 update-desktop-database "$HOME/.local/share/applications" >/dev/null 2>&1 || true
 
 if [ ! -f "$BASIS/steunpunt/web_wachtwoord.json" ] || [ ! -f "$BASIS/eindpost/web_wachtwoord.json" ]; then

@@ -137,6 +137,7 @@ verwijderen() {
   for d in $ALLE_DIENSTEN noodnet-bijwerken; do rm -f "$UD/$d.service"; done
   systemctl --user daemon-reload
   rm -f "$HOME/.local/share/applications/"noodnet-*.desktop "$HOME/.local/share/icons/hicolor/scalable/apps/noodnet.svg"
+  rm -f "$HOME/.config/menus/applications-merged/noodnet.menu" "$HOME/.local/share/desktop-directories/noodnet.directory"
   rm -rf "$VENV" "$HOME/noodnet-bron"
   sudo rm -f /etc/udev/rules.d/99-noodnet.rules /etc/mosquitto/conf.d/noodnet.conf 2>/dev/null
   echo
