@@ -528,7 +528,7 @@ def html_bijwerken_controle(verborgen, waarschuwing=""):
     zelfde = bool(nu) and nieuw.startswith(nu)
     if zelfde:
         kop = '<p class="melding ok">Je hebt al de nieuwste versie van Noodnet.</p>'
-        knop = "Toch bijwerken (ook Raspberry Pi OS)"
+        knop = "Toch bijwerken" if PC else "Toch bijwerken (ook Raspberry Pi OS)"
     else:
         kop = (f'<p class="melding let">Er is een nieuwe versie: <b>{html.escape(nieuw[:7])}</b> '
                f'(geïnstalleerd: {html.escape(nu or "onbekend")}).</p>')
@@ -539,7 +539,7 @@ def html_bijwerken_controle(verborgen, waarschuwing=""):
              f"""<form method="post" action="/bijwerken" class="balk">{verborgen}<input type="hidden" name="stap" value="hotspot_aan">
 <button type="submit" class="licht">Niet bijwerken, hotspot weer aanzetten</button></form>""")
     return f"""<section><h2>Noodnet bijwerken</h2>{kop}{let}
-<p class="uitleg">Bijwerken duurt meestal 2–10 minuten (langer als Raspberry Pi OS veel updates heeft). Tijdens het
+<p class="uitleg">Bijwerken duurt meestal {"1–5 minuten" if PC else "2–10 minuten (langer als Raspberry Pi OS veel updates heeft)"}. Tijdens het
 bijwerken herstarten de diensten: het steunpunt of de eindpost werkt dan even niet, en deze pagina kan een halve minuut
 wegvallen. Laat de pagina open; de voortgang komt vanzelf terug.{na}</p>
 <form method="post" action="/bijwerken" class="balk">{verborgen}<input type="hidden" name="stap" value="start">
