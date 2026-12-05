@@ -25,7 +25,7 @@ die is zuinig, start vanzelf en heeft een eigen wifi voor de telefoons.
 | Steunpunt | Eén of twee **RNodes** (433 en/of 868 MHz) via USB |
 | Eindpost | Niets extra: het M/ETHANE-scherm opent in je browser |
 
-De pc-versie is nieuw (december 2026) en getest op Ubuntu 24.04. Werkt iets niet op jouw
+De pc-versie is nieuw (december 2026) en getest op Ubuntu 24.04 en Zorin OS 18 (gebaseerd op Ubuntu; andere afgeleiden zoals Linux Mint werken op dezelfde manier). Werkt iets niet op jouw
 computer, laat het weten via de website.
 
 ## Installeren
