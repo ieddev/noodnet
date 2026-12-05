@@ -195,6 +195,20 @@ for ROL in steunpunt eindpost; do
   cp "$BRON/pc/diensten/noodnet-wakker.service" "$M/diensten/"
   cp "$BRON/pc/diensten/noodnet-bijwerken.service" "$M/diensten/"
 done
+# Eén offline kaart voor beide rollen (zelfde computer, zelfde plek): ~/noodnet/kaart
+mkdir -p "$BASIS/kaart"
+for ROL in steunpunt eindpost; do
+  K="$BASIS/$ROL/kaart"
+  [ -L "$K" ] && continue
+  if [ -d "$K" ]; then
+    if [ -z "$(ls -A "$BASIS/kaart")" ] && [ -f "$K/kaart.json" ]; then
+      mv "$K"/* "$BASIS/kaart/" 2>/dev/null || true      # bestaande kaart van deze rol wordt de gedeelde
+      echo "   Offline kaart van de $ROL wordt nu door beide rollen gebruikt."
+    fi
+    rm -rf "$K"
+  fi
+  ln -s ../kaart "$K"
+done
 [ -f "$BASIS/steunpunt/noodnet_netwerk.json" ] || cp "$BRON/steunpunt/noodnet_netwerk.voorbeeld.json" "$BASIS/steunpunt/noodnet_netwerk.json"
 
 export NOODNET_PC=1 NOODNET_RNS_DIR="$RNS"

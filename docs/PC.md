@@ -107,6 +107,7 @@ te zien (http://localhost:1880/ui).
 | `~/noodnet/eindpost` | Programma's, instellingen en logboek van de eindpost |
 | `~/noodnet/reticulum` | Reticulum van het steunpunt, met de **sleutel** (`lxmf/gateway.id`) |
 | `~/noodnet/node-red` | Node-RED van de eindpost (M/ETHANE-scherm en kaart) |
+| `~/noodnet/kaart` | De offline kaart, **gedeeld** door steunpunt en eindpost: één keer downloaden is genoeg |
 | `~/noodnet-bron` | Kopie van GitHub (wordt bij bijwerken vervangen) |
 
 Maak ook hier een **back-up** via de beheerpagina (tabblad Back-up), per rol.
