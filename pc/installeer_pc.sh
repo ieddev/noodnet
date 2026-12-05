@@ -146,17 +146,23 @@ if ! cmp -s "$UDEV_TMP" /etc/udev/rules.d/99-noodnet.rules; then
 fi
 rm -f "$UDEV_TMP"
 # brltty (brailleleesregels) pakt op Ubuntu en Mint de CH340-chip van veel RNodes en CAT-kabels af
-if dpkg -s brltty >/dev/null 2>&1; then
-  if [ "$NIEUW" = "1" ]; then
-    echo "   Het programma brltty (voor brailleleesregels) staat op deze computer. Het neemt USB-"
-    echo "   poorten van veel RNodes en CAT-kabels over, waardoor die niet werken."
+# De keuze wordt onthouden in ~/noodnet/brltty: wie een brailleleesregel gebruikt, krijgt geen melding meer.
+BR_KEUZE="$(cat "$BASIS/brltty" 2>/dev/null)"
+if dpkg -s brltty >/dev/null 2>&1 && [ "$BR_KEUZE" != "houden" ]; then
+  if [ -t 0 ]; then
+    echo "   Het programma brltty (voor brailleleesregels) staat op deze computer. Het neemt de USB-"
+    echo "   poort van veel RNodes en CAT-kabels over (CH340-chip), waardoor die niet werken."
     read -r -p "   Gebruik je een brailleleesregel? [j/N] " BR
+    if [ "$BR" = "j" ] || [ "$BR" = "J" ]; then
+      echo houden > "$BASIS/brltty"
+      echo "   brltty blijft staan. RNodes en kabels met een CH340-chip werken dan mogelijk niet."
+    else
+      zorg_sudo; sudo apt-get remove -y -qq brltty && echo "   brltty verwijderd." && echo weg > "$BASIS/brltty"
+    fi
   else
-    BR=n
-    rood "   brltty staat (weer) op deze computer; RNodes met een CH340-chip werken dan mogelijk niet."
-  fi
-  if [ "$NIEUW" = "1" ] && [ "$BR" != "j" ] && [ "$BR" != "J" ]; then
-    zorg_sudo; sudo apt-get remove -y -qq brltty && echo "   brltty verwijderd."
+    rood "   brltty staat op deze computer; RNodes en kabels met een CH340-chip werken dan mogelijk niet."
+    rood "   Geen brailleleesregel? Werk dan bij via het menu 'Noodnet bijwerken' (dan wordt het gevraagd)"
+    rood "   of typ in een terminal: sudo apt remove brltty"
   fi
 fi
 
