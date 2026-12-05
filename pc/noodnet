@@ -39,9 +39,9 @@ maak_diensten() {
     sed -e "/^User=/d" -e "/^Group=/d" \
         -e "s#WantedBy=multi-user.target#WantedBy=default.target#" \
         -e "s#mosquitto.service##g" -e "s#network-online.target##g" \
-        -e "s#@MAP@#$map#g" -e "s#@VENV@#$VENV#g" -e "s#@NR@#$BASIS/node-red#g" \
+        -e "s#@MAP@#$map#g" -e "s#@VENV@#$VENV#g" -e "s#@NR@#$BASIS/node-red#g" -e "s#@BASIS@#$BASIS#g" \
         -e "s#/bin/rnsd --service#/bin/rnsd --config $BASIS/reticulum --service#" \
-        -e "/^\[Service\]/a Environment=NOODNET_PC=1 NOODNET_RNS_DIR=$BASIS/reticulum NOODNET_MAP=$map NOODNET_SYSTEMCTL=$BASIS/bin/noodnet-systemctl NOODNET_SUDO=$BASIS/bin/noodnet-sudo NOODNET_JOURNALCTL=$BASIS/bin/noodnet-journalctl" \
+        -e "/^\[Service\]/a Environment=NOODNET_PC=1 NOODNET_RNS_DIR=$BASIS/reticulum NOODNET_MAP=$map NOODNET_SYSTEMCTL=$BASIS/bin/noodnet-systemctl NOODNET_SUDO=$BASIS/bin/noodnet-sudo NOODNET_JOURNALCTL=$BASIS/bin/noodnet-journalctl NOODNET_BIJWERK_LOG=$BASIS/bijwerken.log" \
         "$f" > "$UD/$naam"
   done
   systemctl --user daemon-reload
@@ -134,7 +134,7 @@ verwijderen() {
   echo "Noodnet van deze computer verwijderen."
   read -r -p "Doorgaan? [j/N] " a; [ "$a" = j ] || [ "$a" = J ] || exit 0
   stop_alles
-  for d in $ALLE_DIENSTEN; do rm -f "$UD/$d.service"; done
+  for d in $ALLE_DIENSTEN noodnet-bijwerken; do rm -f "$UD/$d.service"; done
   systemctl --user daemon-reload
   rm -f "$HOME/.local/share/applications/"noodnet-*.desktop "$HOME/.local/share/icons/hicolor/scalable/apps/noodnet.svg"
   rm -rf "$VENV" "$HOME/noodnet-bron"

@@ -61,7 +61,7 @@ In het menu van je computer (zoek op *Noodnet*) staan:
 | **Noodnet eindpost** | Start deze computer als Eindpost en opent de beheerpagina en het M/ETHANE-scherm |
 | **Noodnet stoppen** | Stopt Noodnet; instellingen blijven bewaard |
 | **Noodnet beheerpagina** | Opent http://localhost:8080 |
-| **Noodnet bijwerken** | Haalt de nieuwste versie op (terminal) |
+| **Noodnet bijwerken** | Haalt de nieuwste versie op (terminal; kan ook met de knop op de beheerpagina) |
 | **Noodnet verwijderen** | Haalt Noodnet van je computer (terminal) |
 
 Kies je een rol terwijl de andere draait, dan stopt die eerst. In een terminal kan het ook:
@@ -96,7 +96,7 @@ te zien (http://localhost:1880/ui).
 | USB-poorten | De installatie zorgt dat **ModemManager** van RNodes, CAT-kabels en Digirig afblijft. |
 | Reticulum | Noodnet gebruikt een **eigen** Reticulum (instantie *noodnet*, map `~/noodnet/reticulum`). Sideband, NomadNet of MeshChat op dezelfde computer storen dus niet. |
 | Klok | Noodnet gebruikt gewoon de klok van je computer. |
-| Bijwerken | Via het menu **Noodnet bijwerken** (niet via de beheerpagina). Je systeem zelf wordt niet bijgewerkt. |
+| Bijwerken | Op de beheerpagina (**Status** → *Noodnet bijwerken* → **Controleren op nieuwe versie**), of via het menu **Noodnet bijwerken**. Moet er iets aan het systeem veranderen (een nieuw pakket), dan is je wachtwoord nodig: dat kan alleen via het menu. Je systeem zelf wordt niet bijgewerkt. |
 | Uitzetten | Geen knop *Pi uitschakelen*: gebruik **Noodnet stoppen**. |
 
 ## Waar staat wat

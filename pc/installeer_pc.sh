@@ -34,14 +34,27 @@ case " $ID $ID_LIKE " in
   *) rood "Deze installatie is voor Debian, Ubuntu en Linux Mint (gevonden: $PRETTY_NAME)."; exit 1 ;;
 esac
 command -v systemctl >/dev/null 2>&1 || { rood "systemd ontbreekt; Noodnet heeft systemd nodig."; exit 1; }
-# sudo moet werken (op Debian staat je gebruiker daar niet altijd in, als je bij de installatie een
-# root-wachtwoord hebt gekozen)
-if ! sudo true; then
-  rood "Je gebruiker mag geen sudo gebruiken. Doe dit eenmalig (met het root-wachtwoord):"
-  echo  "     su -c 'usermod -aG sudo $(id -un)'"
-  echo  "   Log daarna uit en weer in, en start de installatie opnieuw."
-  exit 1
-fi
+# sudo alleen als het nodig is: bij bijwerken (ook via de knop op de beheerpagina, zonder terminal)
+# is er meestal niets aan het systeem te veranderen.
+SUDO_KLAAR=0
+zorg_sudo() {
+  [ "$SUDO_KLAAR" = 1 ] && return 0
+  if [ -t 0 ]; then
+    if ! sudo true; then
+      # Op Debian staat je gebruiker niet altijd in de groep sudo (als er een root-wachtwoord is)
+      rood "Je gebruiker mag geen sudo gebruiken. Doe dit eenmalig (met het root-wachtwoord):"
+      echo  "     su -c 'usermod -aG sudo $(id -un)'"
+      echo  "   Log daarna uit en weer in, en start de installatie opnieuw."
+      exit 1
+    fi
+  elif ! sudo -n true 2>/dev/null; then
+    rood "Voor deze stap is je wachtwoord nodig (sudo). Werk bij via het menu 'Noodnet bijwerken'"
+    rood "(dat opent een terminal) of typ in een terminal: noodnet-bijwerken"
+    exit 3
+  fi
+  SUDO_KLAAR=1
+}
+[ -t 0 ] && zorg_sudo
 
 # Een Pi-installatie in ~/noodnet niet overschrijven
 if [ -f "$BASIS/rol" ] && [ ! -d "$BASIS/steunpunt" ]; then
@@ -89,25 +102,33 @@ touch "$BASIS/pc"
 # ---------------------------------------------------------------------------
 export DEBIAN_FRONTEND=noninteractive
 APT_OPT=(-y -qq -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
-stap "Pakketten installeren"
-sudo apt-get update -qq
-sudo -E apt-get install "${APT_OPT[@]}" git python3 python3-venv direwolf alsa-utils curl libhamlib-utils \
-     mosquitto mosquitto-clients iproute2 libnotify-bin xdg-utils
+stap "Pakketten controleren"
+PAKKETTEN="git python3 python3-venv direwolf alsa-utils curl libhamlib-utils mosquitto mosquitto-clients iproute2 libnotify-bin xdg-utils"
+ONTBREEKT=""
+for p in $PAKKETTEN; do dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q "ok installed" || ONTBREEKT="$ONTBREEKT $p"; done
+if [ -n "$ONTBREEKT" ]; then
+  echo "   installeren:$ONTBREEKT"
+  zorg_sudo
+  sudo apt-get update -qq
+  sudo -E apt-get install "${APT_OPT[@]}" $ONTBREEKT
+else
+  echo "   alles aanwezig"
+fi
 # De Debian-dienst van Direwolf zelf niet gebruiken (Noodnet start Direwolf met zijn eigen instellingen)
 if systemctl list-unit-files direwolf.service >/dev/null 2>&1 && systemctl is-enabled -q direwolf 2>/dev/null; then
-  sudo systemctl disable --now direwolf || true
+  zorg_sudo; sudo systemctl disable --now direwolf || true
 fi
 GROEP_NIEUW=0
 for g in dialout audio plugdev; do
   if getent group "$g" >/dev/null && ! id -nG "$(id -un)" | tr ' ' '\n' | grep -qx "$g"; then
-    sudo usermod -aG "$g" "$(id -un)"; GROEP_NIEUW=1
+    zorg_sudo; sudo usermod -aG "$g" "$(id -un)"; GROEP_NIEUW=1
   fi
 done
 
 stap "USB-poorten vrijhouden voor de set en de RNodes"
 # ModemManager probeert USB-seriële poorten als modem te gebruiken; dat stoort RNodes en CAT
-sudo install -d -m 0755 /etc/udev/rules.d
-sudo tee /etc/udev/rules.d/99-noodnet.rules >/dev/null <<'UDEV'
+UDEV_TMP=$(mktemp)
+cat > "$UDEV_TMP" <<'UDEV'
 # Noodnet: ModemManager laat deze USB-seriële chips met rust (RNodes, CAT-kabels, Digirig, SCU-17)
 ATTRS{idVendor}=="1a86", ENV{ID_MM_DEVICE_IGNORE}="1"
 ATTRS{idVendor}=="10c4", ENV{ID_MM_DEVICE_IGNORE}="1"
@@ -117,7 +138,13 @@ ATTRS{idVendor}=="303a", ENV{ID_MM_DEVICE_IGNORE}="1"
 ATTRS{idVendor}=="239a", ENV{ID_MM_DEVICE_IGNORE}="1"
 ATTRS{idVendor}=="2e8a", ENV{ID_MM_DEVICE_IGNORE}="1"
 UDEV
-sudo udevadm control --reload-rules 2>/dev/null || true
+if ! cmp -s "$UDEV_TMP" /etc/udev/rules.d/99-noodnet.rules; then
+  zorg_sudo
+  sudo install -d -m 0755 /etc/udev/rules.d
+  sudo install -m 0644 "$UDEV_TMP" /etc/udev/rules.d/99-noodnet.rules
+  sudo udevadm control --reload-rules 2>/dev/null || true
+fi
+rm -f "$UDEV_TMP"
 # brltty (brailleleesregels) pakt op Ubuntu en Mint de CH340-chip van veel RNodes en CAT-kabels af
 if dpkg -s brltty >/dev/null 2>&1; then
   if [ "$NIEUW" = "1" ]; then
@@ -129,7 +156,7 @@ if dpkg -s brltty >/dev/null 2>&1; then
     rood "   brltty staat (weer) op deze computer; RNodes met een CH340-chip werken dan mogelijk niet."
   fi
   if [ "$NIEUW" = "1" ] && [ "$BR" != "j" ] && [ "$BR" != "J" ]; then
-    sudo apt-get remove -y -qq brltty && echo "   brltty verwijderd."
+    zorg_sudo; sudo apt-get remove -y -qq brltty && echo "   brltty verwijderd."
   fi
 fi
 
@@ -160,6 +187,7 @@ for ROL in steunpunt eindpost; do
   for f in "$BRON/$ROL"/diensten/*.service; do cp "$f" "$M/diensten/"; done
   [ "$ROL" = eindpost ] && cp "$BRON/pc/diensten/nodered.service" "$M/diensten/"
   cp "$BRON/pc/diensten/noodnet-wakker.service" "$M/diensten/"
+  cp "$BRON/pc/diensten/noodnet-bijwerken.service" "$M/diensten/"
 done
 [ -f "$BASIS/steunpunt/noodnet_netwerk.json" ] || cp "$BRON/steunpunt/noodnet_netwerk.voorbeeld.json" "$BASIS/steunpunt/noodnet_netwerk.json"
 
@@ -193,12 +221,18 @@ fi
 # 4. Eindpost: Mosquitto en Node-RED
 # ---------------------------------------------------------------------------
 stap "MQTT (Mosquitto, alleen op deze computer)"
-sudo install -m 0644 "$BRON/eindpost/mosquitto_noodnet.conf" /etc/mosquitto/conf.d/noodnet.conf
-sudo systemctl enable -q mosquitto && sudo systemctl restart mosquitto || rood "   Mosquitto start niet; zie: systemctl status mosquitto"
+if ! cmp -s "$BRON/eindpost/mosquitto_noodnet.conf" /etc/mosquitto/conf.d/noodnet.conf; then
+  zorg_sudo
+  sudo install -m 0644 "$BRON/eindpost/mosquitto_noodnet.conf" /etc/mosquitto/conf.d/noodnet.conf
+  { sudo systemctl enable -q mosquitto && sudo systemctl restart mosquitto; } || rood "   Mosquitto start niet; zie: systemctl status mosquitto"
+else
+  echo "   ingesteld"
+fi
 
 stap "Node-RED voor het M/ETHANE-scherm (de eerste keer 5-15 minuten)"
 NR_NIEUW=0
 if ! command -v node-red >/dev/null 2>&1; then
+  zorg_sudo
   NR_TMP=$(mktemp)
   if curl -fsSL "https://raw.githubusercontent.com/node-red/linux-installers/master/deb/update-nodejs-and-nodered" -o "$NR_TMP" \
       && head -1 "$NR_TMP" | grep -q '^#!'; then

@@ -156,6 +156,8 @@ def pc_tekst(tekst):
     if not PC:
         return tekst
     import re
+    tekst = tekst.replace(" (netwerkkabel of thuis-wifi)", "")
+    tekst = re.sub(r"\b([Dd])eze Pi\b", r"\1eze computer", tekst)
     tekst = re.sub(r"\bDe Pi\b(?! OS)", "Deze computer", tekst)
     tekst = re.sub(r"\bde Pi\b(?! OS)", "deze computer", tekst)
     return re.sub(r"\bvan de Pi\b", "van deze computer", tekst)
@@ -398,6 +400,9 @@ def start_bijwerken():
                            capture_output=True, text=True, timeout=20)
     except (OSError, subprocess.SubprocessError) as ex:
         return str(ex)
+    if r.returncode != 0 and PC:
+        return ("Starten lukte niet. Kies in het menu van je computer 'Noodnet bijwerken'. ("
+                + (r.stderr.strip() or r.stdout.strip())[:200] + ")")
     if r.returncode != 0:
         return ("Starten lukte niet. Werk deze Pi één keer bij via ssh met: noodnet-bijwerken. "
                 "Daarna werkt deze knop. (" + (r.stderr.strip() or r.stdout.strip())[:200] + ")")
@@ -408,9 +413,17 @@ def start_bijwerken():
 def html_bijwerken_sectie(verborgen):
     v = noodnet_versie() or "onbekend"
     if PC:
+        regels, einde = bijwerken_log()
+        laatst = ""
+        if bijwerken_bezig():
+            laatst = '<p class="melding let">Bijwerken is bezig. <a href="/bijwerken">Voortgang bekijken</a></p>'
+        elif einde not in (None, 0):
+            laatst = '<p class="melding fout">Het laatste bijwerken is mislukt. <a href="/bijwerken">Bekijk het verslag</a></p>'
         return f"""<section><h2>Noodnet bijwerken</h2><p class="uitleg">Geïnstalleerd: <b>versie {html.escape(v)}</b>.
-Bijwerken: kies in het menu van je computer <b>Noodnet bijwerken</b>, of typ in een terminal
-<span class="mono">noodnet-bijwerken</span>. Instellingen blijven bewaard.</p></section>"""
+Instellingen, vrijwilligers en logboek blijven bewaard. Lukt het hier niet (bijvoorbeeld omdat er een
+wachtwoord nodig is), kies dan in het menu van je computer <b>Noodnet bijwerken</b>.</p>{laatst}
+<form method="post" action="/bijwerken" class="balk" style="margin-top:0">{verborgen}
+<input type="hidden" name="stap" value="controleer"><button type="submit">Controleren op nieuwe versie</button></form></section>"""
     bezig = bijwerken_bezig()
     regels, einde = bijwerken_log()
     laatst = ""
@@ -479,8 +492,8 @@ http://10.42.0.1:8080: is de thuis-wifi mislukt, dan staat de hotspot binnen 2 m
 
 def verwerk_bijwerken(f, verborgen, waarschuwing=""):
     """POST /bijwerken. Geeft ('naar', url, melding) of ('html', inhoud)."""
-    if PC:
-        return ("naar", "/status", "fout:Bijwerken gaat op een pc via het menu: Noodnet bijwerken.")
+    if PC and f.get("stap", "controleer") not in ("controleer", "start"):
+        return ("naar", "/status", None)            # geen hotspot op een pc
     stap = f.get("stap", "controleer")
     if stap == "start":
         fout = start_bijwerken()
@@ -505,7 +518,8 @@ def html_bijwerken_controle(verborgen, waarschuwing=""):
     nu = (noodnet_versie() or "").split(" ")[0]
     nieuw, fout = nieuwste_versie()
     if fout:
-        hulp = ("Wacht een halve minuut en probeer het opnieuw; de thuis-wifi heeft misschien nog geen verbinding."
+        hulp = ("Controleer de internetverbinding van deze computer en probeer het opnieuw." if PC else
+                "Wacht een halve minuut en probeer het opnieuw; de thuis-wifi heeft misschien nog geen verbinding."
                 if thuiswifi_actief() else
                 "Sluit een netwerkkabel aan of zet USB-tethering aan, of zet de hotspot tijdelijk uit (Status) "
                 "om je thuis-wifi te gebruiken.")

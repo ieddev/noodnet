@@ -1,0 +1,16 @@
+#!/bin/bash
+# Noodnet op een pc bijwerken vanaf de beheerpagina (dienst noodnet-bijwerken, als jouw gebruiker).
+# Het verslag komt in ~/noodnet/bijwerken.log; de beheerpagina toont het.
+LOG="$HOME/noodnet/bijwerken.log"
+{
+  echo "== START $(date '+%Y-%m-%d %H:%M:%S') (via de beheerpagina)"
+  if [ -f "$HOME/noodnet-bron/installeer.sh" ]; then
+    bash "$HOME/noodnet-bron/installeer.sh" </dev/null
+  else
+    bash <(curl -fsSL https://raw.githubusercontent.com/ieddev/noodnet/main/installeer.sh) </dev/null
+  fi
+  RC=$?
+  [ "$RC" = 3 ] && echo "Bijwerken heeft je wachtwoord nodig: kies in het menu 'Noodnet bijwerken'."
+  echo "== EINDE $RC"
+} >"$LOG" 2>&1
+exit 0
