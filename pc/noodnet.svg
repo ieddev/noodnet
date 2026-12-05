@@ -2,6 +2,6 @@
   <circle cx="32" cy="32" r="30" fill="#c0392b"/>
   <path d="M32 22 L24 52 h4 l4-14 4 14 h4 Z" fill="#fff"/>
   <circle cx="32" cy="20" r="3.5" fill="#fff"/>
-  <path d="M22 12 a14 14 0 0 0 0 16 M42 12 a14 14 0 0 1 0 16" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
-  <path d="M16 7 a22 22 0 0 0 0 26 M48 7 a22 22 0 0 1 0 26" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>
+  <path d="M24 13 a11 11 0 0 0 0 14 M40 13 a11 11 0 0 1 0 14" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M18 9 a19 19 0 0 0 0 22 M46 9 a19 19 0 0 1 0 22" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>
 </svg>
