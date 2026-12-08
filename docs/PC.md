@@ -64,7 +64,10 @@ In het menu van je computer (zoek op *Noodnet*) staan:
 | **Noodnet bijwerken** | Haalt de nieuwste versie op (terminal; kan ook met de knop op de beheerpagina) |
 | **Noodnet verwijderen** | Haalt Noodnet van je computer (terminal) |
 
-Kies je een rol terwijl de andere draait, dan stopt die eerst. In een terminal kan het ook:
+Kies je een rol terwijl de andere draait, dan stopt die eerst. Let op: steunpunt en eindpost hebben
+elk hun **eigen radio-instellingen**; stel de set dus voor beide rollen in op het tabblad Radio.
+Vindt de eindpost de set niet nadat het steunpunt heeft gedraaid (of andersom), trek dan de USB-kabel
+van de set even uit en weer in, of **herstart de computer**. In een terminal kan het ook:
 
 ```bash
 noodnet start steunpunt
@@ -128,4 +131,5 @@ Hamlib, Mosquitto, Node-RED) blijven op je computer; haal ze eventueel weg met `
 | Beheerpagina opent niet | `noodnet status`. Draait er al iets anders op poort 8080? |
 | Aanmelding komt niet aan (*nog onbekend*, *Path not found*) | RNodes goed gekozen (tabblad Radio)? App na het scannen van een nieuwe kaart helemaal afsluiten en opnieuw starten. In de app in Conversations op het antenne-icoon (*Announce*) tikken en opnieuw aanmelden. |
 | Geen M/ETHANE-scherm | Draait er al een eigen Node-RED op poort 1880 (`sudo systemctl stop nodered`)? Kijk met `journalctl --user -u nodered`. |
+| Set niet gevonden na wisselen van rol | Radio-instellingen voor deze rol ingevuld? USB-kabel van de set even uit en in, of de computer herstarten. |
 | Logboek van een dienst | `journalctl --user -u <dienst>`, bijv. `noodnet-brug`, `rnsd`, `noodnet-eindpost` |

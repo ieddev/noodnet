@@ -89,6 +89,12 @@ open_url() { command -v xdg-open >/dev/null 2>&1 && (xdg-open "$1" >/dev/null 2>
 
 stop_alles() {
   systemctl --user stop $ALLE_DIENSTEN 2>/dev/null
+  # Achtergebleven processen van Noodnet opruimen, zodat de set en de RNodes echt vrij zijn
+  pkill -u "$(id -u)" -f "rigctld .*-t 4532" 2>/dev/null
+  pkill -u "$(id -u)" -f "direwolf -c $BASIS/" 2>/dev/null
+  pkill -u "$(id -u)" -f "rnsd --config $BASIS/reticulum" 2>/dev/null
+  pkill -u "$(id -u)" -f "rigctl .*-m " 2>/dev/null        # een nog lopende 'Zoek mijn set'
+  sleep 2                                                   # USB-poorten de tijd geven om vrij te komen
   geluid_terug
   rm -f "$ACTIEF_FILE"
 }
