@@ -43,6 +43,9 @@ maak_diensten() {
         -e "s#/bin/rnsd --service#/bin/rnsd --config $BASIS/reticulum --service#" \
         -e "/^\[Service\]/a Environment=NOODNET_PC=1 NOODNET_RNS_DIR=$BASIS/reticulum NOODNET_MAP=$map NOODNET_SYSTEMCTL=$BASIS/bin/noodnet-systemctl NOODNET_SUDO=$BASIS/bin/noodnet-sudo NOODNET_JOURNALCTL=$BASIS/bin/noodnet-journalctl NOODNET_BIJWERK_LOG=$BASIS/bijwerken.log" \
         "$f" > "$UD/$naam"
+    if [ "$naam" = direwolf.service ]; then
+      sed -i "/^\[Service\]/a ExecStartPre=-$HOME/.local/bin/noodnet geluid-los $map" "$UD/$naam"
+    fi
   done
   systemctl --user daemon-reload
 }
@@ -63,6 +66,7 @@ geluid_los() {
   profiel="$(pactl list cards 2>/dev/null | awk -v k="$pa" '
         /^\tName: / {deze=($2==k)} deze && /^\tActive Profile: / {print $3; exit}')"
   [ "$profiel" = "off" ] && return 0
+  [ -f "$GELUID_FILE" ] && geluid_terug        # andere kaart gekozen: de vorige eerst terugzetten
   echo "$pa $profiel" > "$GELUID_FILE"
   pactl set-card-profile "$pa" off 2>/dev/null && echo "   Geluidskaart '$kaart' losgemaakt van het bureaublad (alleen voor Noodnet)."
 }
@@ -155,6 +159,7 @@ case "$1" in
   herstart)   r="$(cat "$ACTIEF_FILE" 2>/dev/null)"; [ -n "$r" ] && start_rol "$r" || echo "Noodnet staat uit." ;;
   status)     status ;;
   open)       open_url "http://localhost:8080" ;;
+  geluid-los) geluid_los "$2" ;;      # door direwolf (ExecStartPre): geluidskaart van de set los van het bureaublad
   verwijderen) verwijderen ;;
   *) sed -n '3,13p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac
