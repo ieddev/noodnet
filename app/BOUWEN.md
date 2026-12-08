@@ -134,3 +134,7 @@ Of via de website: *Releases → Draft a new release*, bestanden `noodnet.apk` e
   10 m verplaatsing. Bij het aanmelden met de kaart: *E-ink mode* uit, *Classic message colors* aan,
   geen extra statistieken, geen periodieke sync, geen telemetrie-collector. Nieuwe installaties
   beginnen ook met E-ink uit en Classic colors aan. Versienummer 20261113.
+- **2026-12-08**: bij het aanmelden met de kaart kondigt de telefoon zich eerst aan (announce). Zonder
+  announce kan het steunpunt de handtekening van de aanmelding niet controleren en legt het de
+  aanmelding opzij (vooral bij een nieuw steunpunt dat de telefoon nog nooit gehoord heeft).
+  Versienummer 20261208.

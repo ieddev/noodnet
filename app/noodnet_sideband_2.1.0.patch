@@ -100,7 +100,7 @@ index c5097d2..3dce398 100644
  	# patchelf --replace-needed libcodec2.so.1.2 libcodec2.so .buildozer/android/platform/build-arm64-v8a/dists/sideband/_python_bundle__armeabi-v7a/_python_bundle/site-packages/pycodec2/pycodec2.so
  
 diff --git a/sbapp/buildozer.spec b/sbapp/buildozer.spec
-index 83e9631..a44a7f9 100644
+index 83e9631..0cec8e6 100644
 --- a/sbapp/buildozer.spec
 +++ b/sbapp/buildozer.spec
 @@ -1,5 +1,5 @@
@@ -115,7 +115,7 @@ index 83e9631..a44a7f9 100644
  version.regex = __version__ = ['"](.*)['"]
  version.filename = %(source.dir)s/main.py
 -android.numeric_version = 20251128
-+android.numeric_version = 20261113
++android.numeric_version = 20261208
  
 -requirements = kivy==2.3.0,libbz2,sqlite3,pillow==10.2.0,qrcode==7.3.1,usb4a,usbserial4a,able_recipe,libwebp,libogg,libopus,opusfile,numpy,cryptography,codec2,pycodec2,sh,pynacl,typing-extensions,mistune>=3.0.2,beautifulsoup4,lxst
 +requirements = kivy==2.3.0,libbz2,sqlite3,pillow==10.2.0,qrcode==7.3.1,usb4a,usbserial4a,able_recipe,libwebp,libogg,libopus,opusfile,numpy,codec2,pycodec2,sh,pynacl,typing-extensions,mistune>=3.0.2,beautifulsoup4,lxst
@@ -570,10 +570,10 @@ index 7faf7a4..4b01d0d 100644
                              on_release: root.ids.screen_manager.app.keys_action(self)
 diff --git a/sbapp/ui/methane.py b/sbapp/ui/methane.py
 new file mode 100644
-index 0000000..c0a58c7
+index 0000000..9257992
 --- /dev/null
 +++ b/sbapp/ui/methane.py
-@@ -0,0 +1,806 @@
+@@ -0,0 +1,814 @@
 +import os
 +import json
 +import time
@@ -1111,6 +1111,14 @@ index 0000000..c0a58c7
 +                except Exception:
 +                    pass
 +                time.sleep(1)
++            if gevonden:
++                # Eerst deze telefoon aankondigen: het steunpunt heeft de announce nodig om de handtekening
++                # van de aanmelding te controleren (anders legt het de aanmelding opzij)
++                try:
++                    self.sb.lxmf_announce()
++                except Exception:
++                    pass
++                time.sleep(4)
 +            def verder(dt):
 +                if not gevonden:
 +                    self.melding("Steunpunt niet bereikbaar",
