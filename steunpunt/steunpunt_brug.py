@@ -1554,8 +1554,10 @@ def lxmf_delivery_callback(message):
 def _wacht_op_afzender(message):
     src = message.source_hash
     log(f"[i] Afzender <{src.hex()}> nog onbekend; announce opgevraagd om de handtekening te controleren")
-    for i in range(60):
-        if i % 20 == 0:
+    # Tot 10 minuten wachten op de announce van de telefoon (vaak duurt het even, bijv. als de telefoon
+    # pas later zelf announcet); elke minuut opnieuw vragen.
+    for i in range(600):
+        if i % 60 == 0:
             RNS.Transport.request_path(src)
         time.sleep(1)
         if RNS.Identity.recall(src) and message.packed:
@@ -1571,7 +1573,8 @@ def _wacht_op_afzender(message):
                 log(f"[-] Opnieuw controleren mislukt: {e}")
                 break
     if WHITELIST_MODE.strip().lower() == "aan":
-        log(f"[x] Bericht van <{src.hex()}> genegeerd: afzender niet te controleren")
+        log(f"[x] Bericht van <{src.hex()}> genegeerd: afzender na 10 minuten nog niet te controleren "
+            "(telefoon niet gehoord; tip: in de app opnieuw announcen en opnieuw versturen)")
     else:
         log(f"[!] Afzender <{src.hex()}> niet te controleren; doorgegeven als 'onbevestigd'")
         verwerk(message)
