@@ -42,6 +42,16 @@ git add -A && git commit -m "Noodnet"
 
 Nodig: Reticulum >= 1.2.0, LXMF >= 0.9.6, LXST >= 0.4.6.
 
+**Zet Reticulum en LXMF op dezelfde versie als de steunpunten** (zie
+`gemeenschappelijk/vereisten.txt`, nu rns 1.6.1 en lxmf 1.3.1). Vanaf Reticulum 1.6.2 worden
+announces zonder *stamp* geweigerd; een app en een steunpunt met verschillende versies horen
+elkaar dan niet goed:
+
+```bash
+cd ~/Reticulum && git fetch --tags && git checkout 1.6.1
+cd ~/LXMF && git fetch --tags && git checkout 1.3.1
+```
+
 Naast de Noodnet-schermen repareert de patch de bouw buiten de computer van de
 Sideband-maker:
 
@@ -59,6 +69,8 @@ Heb je al eens gebouwd en is de patch op GitHub bijgewerkt:
 
 ```bash
 cd ~/noodnet && git pull
+cd ~/Reticulum && git fetch --tags && git checkout 1.6.1     # zelfde versie als de steunpunten
+cd ~/LXMF && git fetch --tags && git checkout 1.3.1
 cd ~/Sideband && git reset --hard 2.1.0
 git apply ~/noodnet/app/noodnet_sideband_2.1.0.patch
 git add -A && git commit -m "Noodnet"
