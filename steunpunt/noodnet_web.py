@@ -68,8 +68,6 @@ RNS_CONFIG = os.path.expanduser(os.environ.get("NOODNET_RNS_CONFIG", os.path.joi
 
 DIENSTEN = [("noodnet-rigctld", "CAT-besturing set (rigctld)"), ("direwolf", "Direwolf (2 m)"), ("rnsd", "Reticulum (LoRa)"), ("noodnet-brug", "Steunpunt-brug"),
             ("noodnet-download", "Downloadpagina (app)")]
-if PC:                                         # op een pc geen downloadpagina (poort 80)
-    DIENSTEN = [d for d in DIENSTEN if d[0] != "noodnet-download"]
 SYSTEMCTL = os.environ.get("NOODNET_SYSTEMCTL", "systemctl")
 SUDO = os.environ.get("NOODNET_SUDO", "sudo")
 JOURNALCTL = os.environ.get("NOODNET_JOURNALCTL", "journalctl")

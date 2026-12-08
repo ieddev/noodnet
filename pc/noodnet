@@ -17,9 +17,9 @@ VENV="$HOME/noodnet-venv"
 UD="$HOME/.config/systemd/user"
 ACTIEF_FILE="$BASIS/actief"
 GELUID_FILE="$BASIS/geluid_profiel"
-SP_DIENSTEN="noodnet-rigctld direwolf rnsd noodnet-brug noodnet-web"
-EP_DIENSTEN="noodnet-rigctld direwolf noodnet-eindpost noodnet-eindpost-web nodered"
-ALLE_DIENSTEN="noodnet-web noodnet-brug rnsd noodnet-eindpost-web noodnet-eindpost nodered direwolf noodnet-rigctld noodnet-wakker"
+SP_DIENSTEN="noodnet-rigctld direwolf rnsd noodnet-brug noodnet-web noodnet-download"
+EP_DIENSTEN="noodnet-rigctld direwolf noodnet-eindpost noodnet-eindpost-web nodered noodnet-download"
+ALLE_DIENSTEN="noodnet-download noodnet-web noodnet-brug rnsd noodnet-eindpost-web noodnet-eindpost nodered direwolf noodnet-rigctld noodnet-wakker"
 
 # Meldingen: in een terminal als tekst, vanuit het menu als bureaubladmelding
 melding() {

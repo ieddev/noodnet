@@ -157,6 +157,7 @@ def pc_tekst(tekst):
         return tekst
     import re
     tekst = tekst.replace(" (netwerkkabel of thuis-wifi)", "")
+    tekst = tekst.replace("(poort 80)", "(poort 8081)")
     tekst = re.sub(r"\b([Dd])eze Pi\b", r"\1eze computer", tekst)
     tekst = re.sub(r"\bDe Pi\b(?! OS)", "Deze computer", tekst)
     tekst = re.sub(r"\bde Pi\b(?! OS)", "deze computer", tekst)

@@ -180,7 +180,7 @@ cp "$BRON"/pc/bin/* "$BASIS/bin/" && chmod +x "$BASIS"/bin/*
 VERSIE="$(git -C "$BRON" log -1 --format='%h %cd' --date=format:'%Y-%m-%d')"
 for ROL in steunpunt eindpost; do
   M="$BASIS/$ROL"
-  mkdir -p "$M/leaflet" "$M/diensten" "$M/download"
+  mkdir -p "$M/leaflet" "$M/diensten"
   cp "$BRON"/gemeenschappelijk/*.py "$BRON"/gemeenschappelijk/*.sh "$M"/
   cp "$BRON"/gemeenschappelijk/leaflet/* "$M/leaflet/"
   cp "$BRON/$ROL"/*.py "$M"/
@@ -193,8 +193,29 @@ for ROL in steunpunt eindpost; do
   for f in "$BRON/$ROL"/diensten/*.service; do cp "$f" "$M/diensten/"; done
   [ "$ROL" = eindpost ] && cp "$BRON/pc/diensten/nodered.service" "$M/diensten/"
   cp "$BRON/pc/diensten/noodnet-wakker.service" "$M/diensten/"
+  # Startpagina met app-download: op een pc poort 8081 (poort 80 vraagt root en is vaak al bezet)
+  sed -e "/^AmbientCapabilities/d" -e "s#download_server.py 80#download_server.py 8081#" \
+      -e "s#(poort 80)#(poort 8081)#" "$BRON/gemeenschappelijk/diensten/noodnet-download.service" > "$M/diensten/noodnet-download.service"
   cp "$BRON/pc/diensten/noodnet-bijwerken.service" "$M/diensten/"
 done
+# Eén map met de app (APK) voor beide rollen: ~/noodnet/download
+mkdir -p "$BASIS/download"
+for ROL in steunpunt eindpost; do
+  D="$BASIS/$ROL/download"
+  [ -L "$D" ] && continue
+  [ -d "$D" ] && { cp -n "$D"/* "$BASIS/download/" 2>/dev/null || true; rm -rf "$D"; }
+  ln -s ../download "$D"
+done
+stap "Nieuwste app (APK) ophalen voor de startpagina"
+if curl -fsSL "$REPO/releases/latest/download/noodnet.apk" -o "$BASIS/download/noodnet.apk.nieuw"; then
+  mv "$BASIS/download/noodnet.apk.nieuw" "$BASIS/download/noodnet.apk"
+  curl -fsSL "$REPO/releases/latest/download/versie.txt" -o "$BASIS/download/versie.txt" 2>/dev/null || true
+  echo "   app opgehaald ($(du -h "$BASIS/download/noodnet.apk" | cut -f1))"
+else
+  rm -f "$BASIS/download/noodnet.apk.nieuw"
+  echo "   geen app gevonden op GitHub (nog geen release?); de startpagina toont dan geen downloadknop"
+fi
+
 # Eén offline kaart voor beide rollen (zelfde computer, zelfde plek): ~/noodnet/kaart
 mkdir -p "$BASIS/kaart"
 for ROL in steunpunt eindpost; do
@@ -399,6 +420,7 @@ if [ "$NIEUW" = "1" ]; then
    of in een terminal:  noodnet start steunpunt | noodnet start eindpost | noodnet stop
 
    Beheerpagina: http://localhost:8080   (gebruiker: beheer)
+   Startpagina met de app voor telefoons: http://<adres-van-deze-computer>:8081
      -> tabblad Radio: Zoek mijn set, geluidskaart en (steunpunt) RNode-poorten kiezen.
    Zet de slaapstand van je computer uit zolang Noodnet draait.
    Bijwerken: menu 'Noodnet bijwerken' of  noodnet-bijwerken

@@ -86,6 +86,11 @@ Daarna gaat alles zoals op de Pi, met de *procedure* ernaast (stap 4 en verder):
 2. **Netwerk** (steunpunt) of **Instellingen** (eindpost): het netwerkbestand van je gemeente laden.
 3. **Testuitzending** op het tabblad Radio.
 
+**De app voor telefoons:** zolang Noodnet draait, staat op **http://*adres-van-je-computer*:8081**
+dezelfde startpagina als op de Pi (http://10.42.0.1), met de knop om de app te downloaden. De app
+staat op de computer zelf (`~/noodnet/download`), dus dit werkt ook zonder internet. Op poort 80
+draait op een pc vaak al iets anders (zoals nginx); daarom 8081.
+
 De beheerpagina is ook vanaf een ander apparaat in je netwerk te openen (http://*adres-van-je-
 computer*:8080, met wachtwoord). Het M/ETHANE-scherm en Node-RED zijn alleen op de computer zelf
 te zien (http://localhost:1880/ui).

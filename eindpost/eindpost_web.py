@@ -43,8 +43,6 @@ WW_FILE = os.path.join(MAP, "web_wachtwoord.json")
 
 DIENSTEN = [("noodnet-rigctld", "CAT-besturing set (rigctld)"), ("direwolf", "Direwolf (2 m)"), ("noodnet-eindpost", "Ontvanger (ax25_to_mqtt)"),
             ("mosquitto", "MQTT (Mosquitto)"), ("nodered", "Node-RED (scherm)"), ("noodnet-download", "Startpagina (poort 80)")]
-if os.environ.get("NOODNET_PC") == "1":       # op een pc geen startpagina op poort 80
-    DIENSTEN = [d for d in DIENSTEN if d[0] != "noodnet-download"]
 SYSTEMCTL = os.environ.get("NOODNET_SYSTEMCTL", "systemctl")
 SUDO = os.environ.get("NOODNET_SUDO", "sudo")
 JOURNALCTL = os.environ.get("NOODNET_JOURNALCTL", "journalctl")
