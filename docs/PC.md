@@ -126,7 +126,6 @@ Hamlib, Mosquitto, Node-RED) blijven op je computer; haal ze eventueel weg met `
 | RNode of CAT-kabel met CH340 verdwijnt meteen | brltty staat er nog: `sudo apt remove brltty`, kabel opnieuw insteken. |
 | Direwolf staat uit (rood) | Geluidskaart gekozen op tabblad Radio? Zit de interface in de computer? Kijk met `journalctl --user -u direwolf`. |
 | Beheerpagina opent niet | `noodnet status`. Draait er al iets anders op poort 8080? |
-| Beheerpagina doet raar in **Brave** (status ververst niet, knoppen werken half) | Gebruik Chrome of Firefox, of zet in Brave de Shields uit voor `localhost` (leeuwtje in de adresbalk). |
 | Aanmelding komt niet aan (*nog onbekend*, *Path not found*) | RNodes goed gekozen (tabblad Radio)? App na het scannen van een nieuwe kaart helemaal afsluiten en opnieuw starten. In de app in Conversations op het antenne-icoon (*Announce*) tikken en opnieuw aanmelden. |
 | Geen M/ETHANE-scherm | Draait er al een eigen Node-RED op poort 1880 (`sudo systemctl stop nodered`)? Kijk met `journalctl --user -u nodered`. |
 | Logboek van een dienst | `journalctl --user -u <dienst>`, bijv. `noodnet-brug`, `rnsd`, `noodnet-eindpost` |
