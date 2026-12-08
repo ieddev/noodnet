@@ -1517,6 +1517,10 @@ class Handler(BaseHTTPRequestHandler):
         if pad == "radio":
             fouten, diensten, r = radio.verwerk_radio("steunpunt", f, inst.get("roepnaam"), net)
             if fouten:
+                for d in diensten:                       # alleen de RNodes zijn opgeslagen
+                    herstart(d)
+                    if d == "rnsd":
+                        time.sleep(4)
                 return self._stuur(pagina("radio", radio.html_radio("steunpunt", verborgen(), dict(r, **f), fouten), inst))
             mis = []
             for d in diensten:

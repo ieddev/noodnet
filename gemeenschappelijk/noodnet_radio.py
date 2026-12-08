@@ -104,7 +104,8 @@ def seriele_poorten():
     for pad in sorted(glob.glob(os.path.join(SERIAL_BY_ID, "*"))):
         naam = os.path.basename(pad)
         kort = re.sub(r"^usb-", "", naam)
-        kort = re.sub(r"_[0-9A-Fa-f]{6,}", "", kort)
+        # Lange serienummers inkorten tot de laatste 4 tekens: twee gelijke RNodes blijven zo te onderscheiden
+        kort = re.sub(r"_([0-9A-Fa-f]{6,})", lambda m: " …" + m.group(1)[-4:], kort)
         try:
             doel = os.path.basename(os.path.realpath(pad))
         except OSError:
@@ -708,6 +709,7 @@ def verwerk_radio(rol, f, roepnaam, net=None):
             r["cat_baud"] = next((b[0] for m, _, _, b in rig.MODELLEN if m == r.get("cat_model")), 19200)
         r["ptt_poort"] = ""
     herstart = ["noodnet-rigctld", "direwolf"]
+    rnode_fouten = []
     if rol == "steunpunt":
         r["rnode_433"] = f.get("rnode_433", "").strip()
         r["rnode_868"] = f.get("rnode_868", "").strip()
@@ -715,18 +717,29 @@ def verwerk_radio(rol, f, roepnaam, net=None):
             r["txpower_433"] = int(f.get("txpower_433") or 10)
             r["txpower_868"] = int(f.get("txpower_868") or 14)
         except ValueError:
-            fouten.append("Zendvermogen moet een heel getal zijn.")
+            rnode_fouten.append("Zendvermogen moet een heel getal zijn.")
         if r["txpower_433"] > 10:
-            fouten.append("433 MHz: maximaal 10 dBm (10 mW e.r.p.).")
+            rnode_fouten.append("433 MHz: maximaal 10 dBm (10 mW e.r.p.).")
         if r["txpower_868"] > 27:
-            fouten.append("868 MHz: maximaal 27 dBm (500 mW e.r.p.).")
+            rnode_fouten.append("868 MHz: maximaal 27 dBm (500 mW e.r.p.).")
         gebruikt = [p for p in (r["rnode_433"], r["rnode_868"], r["ptt_poort"],
                                 r["cat_poort"] if r["ptt_methode"] == "CAT" else "") if p]
         if len(gebruikt) != len(set(gebruikt)):
-            fouten.append("Dezelfde poort is twee keer gekozen.")
+            rnode_fouten.append("Dezelfde poort is twee keer gekozen.")
         if not (r["rnode_433"] or r["rnode_868"]):
-            fouten.append("Kies minstens één RNode-poort.")
+            rnode_fouten.append("Kies minstens één RNode-poort.")
         herstart = ["noodnet-rigctld", "direwolf", "rnsd", "noodnet-brug"]
+    if fouten and rol == "steunpunt" and not rnode_fouten:
+        # De set is nog niet compleet (bijv. geen geluidskaart), maar de RNodes wel: die alvast opslaan,
+        # zodat het LoRa-deel van het steunpunt werkt (ook zonder set aangesloten).
+        opgeslagen = instellingen()
+        for k in ("rnode_433", "rnode_868", "txpower_433", "txpower_868"):
+            opgeslagen[k] = r[k]
+        schrijf(RADIO_FILE, opgeslagen)
+        maak_reticulum(opgeslagen, net)
+        fouten.append("De RNodes zijn wél opgeslagen en Reticulum en de brug zijn herstart; de set (hierboven) nog niet.")
+        return fouten, ["rnsd", "noodnet-brug"], r
+    fouten += rnode_fouten
     if fouten:
         return fouten, [], r
     schrijf(RADIO_FILE, r)
