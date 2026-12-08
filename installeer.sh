@@ -291,6 +291,7 @@ for d in $DIENSTEN; do [ $EERSTE = 1 ] && EERSTE=0 || REGEL="$REGEL,"; REGEL="$R
 REGEL="$REGEL, $(command -v date) -s *"      # klok gelijkzetten met de telefoon van de beheerder
 REGEL="$REGEL, $SC poweroff, $SC reboot"     # knoppen Pi uitschakelen/herstarten op de beheerpagina
 REGEL="$REGEL, $SC start --no-block noodnet-bijwerken"   # knop Noodnet bijwerken
+[ "$ROL" = steunpunt ] && REGEL="$REGEL, $SC stop noodnet-brug rnsd"   # RNodes uitlezen (welke band) bij opslaan tabblad Radio
 REGEL="$REGEL, $SC start --no-block noodnet-wifi@thuiswifi, $SC start --no-block noodnet-wifi@hotspot"   # hotspot tijdelijk uit / weer aan
 TMP=$(mktemp); echo "$REGEL" > "$TMP"
 sudo visudo -cf "$TMP" >/dev/null && sudo install -m 0440 "$TMP" /etc/sudoers.d/noodnet; rm -f "$TMP"

@@ -17,6 +17,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import time
 
 import noodnet_rig as rig
@@ -193,6 +194,50 @@ def rnode_waarschuwingen(r, net):
     if not any(r.get(f"rnode_{b}") and b in lora for b in ("433", "868")):
         uit.append("Geen enkele RNode is in gebruik: kies op tabblad Radio een poort voor een band die op tabblad Netwerk aan staat.")
     return uit
+
+
+SUDO = os.environ.get("NOODNET_SUDO", "sudo")
+
+
+def rnode_bereik(poort, timeout=25):
+    """Frequentiebereik (laag, hoog) in MHz van de RNode op deze poort, via 'rnodeconf --info'; None als onbekend.
+    De poort moet vrij zijn (rnsd gestopt)."""
+    exe = os.path.join(os.path.dirname(sys.executable), "rnodeconf")
+    if not os.path.exists(exe):
+        exe = "rnodeconf"
+    try:
+        uit = subprocess.run([exe, poort, "--info"], capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    m = re.search(r"Frequency range\s*:\s*([\d.]+)\s*MHz\s*-\s*([\d.]+)\s*MHz", uit.stdout + uit.stderr)
+    return (float(m.group(1)), float(m.group(2))) if m else None
+
+
+def controleer_rnode_banden(r, oud):
+    """Leest uit welke band elke gekozen RNode echt is (alleen als de keuze veranderd is) en geeft fouten
+    als een RNode bij de verkeerde band staat. Stopt daarvoor even rnsd en de brug."""
+    gekozen = {b: r.get(f"rnode_{b}") for b in ("433", "868") if r.get(f"rnode_{b}")}
+    if not gekozen or all(oud.get(f"rnode_{b}") == p for b, p in gekozen.items()):
+        return []
+    try:
+        subprocess.run([SUDO, "-n", SYSTEMCTL, "stop", "noodnet-brug", "rnsd"], capture_output=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        pass
+    time.sleep(1)
+    fouten, bereik = [], {}
+    for band, poort in gekozen.items():
+        bereik[band] = rnode_bereik(poort)
+    for band, poort in gekozen.items():
+        b = bereik[band]
+        if not b:
+            continue                    # niet uit te lezen: niet blokkeren
+        mhz = 434.1 if band == "433" else 869.525
+        if not b[0] <= mhz <= b[1]:
+            andere = "868" if band == "433" else "433"
+            fouten.append(f"De poort bij RNode {band} MHz is een RNode voor {b[0]:.0f}–{b[1]:.0f} MHz, dus een "
+                          f"{andere}-RNode. Kies deze poort bij RNode {andere} MHz"
+                          + (" (de twee zijn verwisseld)." if gekozen.get(andere) else "."))
+    return fouten
 
 
 def maak_reticulum(r, net):
@@ -728,6 +773,10 @@ def verwerk_radio(rol, f, roepnaam, net=None):
             rnode_fouten.append("Dezelfde poort is twee keer gekozen.")
         if not (r["rnode_433"] or r["rnode_868"]):
             rnode_fouten.append("Kies minstens één RNode-poort.")
+        if not rnode_fouten:
+            rnode_fouten += controleer_rnode_banden(r, instellingen())
+            if rnode_fouten:                  # rnsd en brug weer starten met de oude instellingen
+                return rnode_fouten + fouten, ["rnsd", "noodnet-brug"], r
         herstart = ["noodnet-rigctld", "direwolf", "rnsd", "noodnet-brug"]
     if fouten and rol == "steunpunt" and not rnode_fouten:
         # De set is nog niet compleet (bijv. geen geluidskaart), maar de RNodes wel: die alvast opslaan,
