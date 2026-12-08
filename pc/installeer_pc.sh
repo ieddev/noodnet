@@ -169,7 +169,7 @@ fi
 stap "Python-omgeving"
 [ -x "$VENV/bin/python" ] || python3 -m venv "$VENV"
 "$VENV/bin/pip" install -q --upgrade pip
-"$VENV/bin/pip" install -q --upgrade rns lxmf qrcode paho-mqtt
+"$VENV/bin/pip" install -q -r "$BRON/gemeenschappelijk/vereisten.txt" paho-mqtt   # vaste versies, zie dat bestand
 
 # ---------------------------------------------------------------------------
 # 3. Programma's: een map per rol (elk met eigen instellingen)

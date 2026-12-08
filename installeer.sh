@@ -112,7 +112,7 @@ stap "Python-omgeving"
 [ -x "$VENV/bin/python" ] || python3 -m venv "$VENV"
 "$VENV/bin/pip" install -q --upgrade pip
 if [ "$ROL" = "steunpunt" ]; then
-  "$VENV/bin/pip" install -q rns lxmf qrcode
+  "$VENV/bin/pip" install -q -r "$BRON/gemeenschappelijk/vereisten.txt"   # vaste versies, zie dat bestand
 else
   "$VENV/bin/pip" install -q paho-mqtt
 fi
