@@ -42,6 +42,9 @@ Bijwerken: op de beheerpagina (Status → *Noodnet bijwerken*) of via ssh met `n
 dat het geen Pi is en installeert steunpunt én eindpost als programma (één tegelijk actief, starten
 via het menu). Zie [docs/PC.md](docs/PC.md) en [Noodnet-pc.pdf](docs/Noodnet-pc.pdf).
 
+**Voor veiligheidsregio's:** [Noodnet-overdracht.pdf](docs/Noodnet-overdracht.pdf) ([docs/OVERDRACHT.md](docs/OVERDRACHT.md))
+legt uit wat er verandert als een regio Noodnet zelf wil gebruiken, op een eigen frequentie of zonder zendamateurs.
+
 De volledige procedure staat in [docs/PROCEDURE.md](docs/PROCEDURE.md), en om af te drukken
 als PDF: [docs/Noodnet-procedure.pdf](docs/Noodnet-procedure.pdf).
 

@@ -5,6 +5,7 @@
     BEHEERDER.md    -> Noodnet-beheerder.pdf    (beheerder van een steunpunt, kort)
     TESTPLAN.md     -> Noodnet-testplan.pdf     (afvinklijst om af te drukken, A4 liggend)
     PC.md           -> Noodnet-pc.pdf           (Noodnet op een laptop of pc)
+    OVERDRACHT.md   -> Noodnet-overdracht.pdf   (voor veiligheidsregio's: overdraagbaarheid)
 
 Nodig op de pc waarop je hem maakt (niet op de Pi):
     pip install markdown qrcode pypdf playwright && playwright install chromium
@@ -70,6 +71,15 @@ DOCUMENTEN = {
         voorblad="noodnet-overzicht.svg", qr2="Nieuwste handleiding",
         nieuwe_pagina=set(), schema={},
         inhoud_eigen_pagina=False, achterblad="zakkaart_pc"),
+    "overdracht": dict(
+        bron="OVERDRACHT.md", uit="Noodnet-overdracht.pdf",
+        label="Noodnet &middot; voor veiligheidsregio's", titel="Noodnet voor<br>veiligheidsregio's",
+        voettitel="Noodnet voor veiligheidsregio's",
+        pdftitel="Noodnet - voor veiligheidsregio's: overdraagbaarheid",
+        sub="Wat er verandert als een veiligheidsregio Noodnet zelf wil gebruiken, ook zonder zendamateurs.",
+        voorblad="noodnet-overzicht.svg", qr2="Nieuwste versie",
+        nieuwe_pagina=set(), schema={},
+        inhoud_eigen_pagina=False, achterblad=None),
     "testplan": dict(
         bron="TESTPLAN.md", uit="Noodnet-testplan.pdf", soort="testplan",
         voettitel="Testplan", pdftitel="Noodnet - testplan",
@@ -378,9 +388,10 @@ def bouw_html(merktekens, paginas=None):
     inl_md, rest_md = md_tekst[:kop_eind], md_tekst[kop_eind:]
     inl_html, _ = inhoud(inl_md, False)
     rest_html, hoofdstukken = inhoud("# x\n" + rest_md, merktekens)
-    achter = globals()[D["achterblad"]]()
+    achter = globals()[D["achterblad"]]() if D.get("achterblad") else ""
     m = re.search(r'<h2 id="([^"]+)">([^<]+)</h2>', achter)
-    hoofdstukken.append((m.group(1), m.group(2)))
+    if m:
+        hoofdstukken.append((m.group(1), m.group(2)))
 
     toc = "".join('<li><a href="#%s">%s</a><span class="nr">%s</span></li>'
                   % (i, t, (paginas or {}).get(i, "00")) for i, t in hoofdstukken)
