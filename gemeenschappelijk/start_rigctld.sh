@@ -13,5 +13,6 @@ if [ ! -e "$POORT" ]; then
   echo "CAT-poort $POORT niet gevonden; is de set aangesloten en aan? Opnieuw over 10 s."
   sleep 10; exit 1
 fi
-echo "rigctld: model $MODEL, poort $POORT, $BAUD baud"
-exec rigctld -m "$MODEL" -r "$POORT" -s "$BAUD" -T 127.0.0.1 -t 4532
+echo "rigctld: model $MODEL, poort $POORT, $BAUD baud${CONF:+, $CONF}"
+# CONF (optioneel): serial_handshake=None,rts_state=ON als de set alleen zo antwoordde (setprofiel / Handmatig)
+exec rigctld -m "$MODEL" -r "$POORT" -s "$BAUD" ${CONF:+-C "$CONF"} -T 127.0.0.1 -t 4532

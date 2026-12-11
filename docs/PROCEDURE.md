@@ -134,7 +134,7 @@ ook zonder stroomnet en zonder internet. Je thuis-wifi gebruikt de Pi niet meer.
 | Tabblad | Wat doen |
 |---|---|
 | **Steunpunt** | Naam van het steunpunt, aanmeldcode (min. 4 tekens), *Wie mag melden* = **Aan**. Opslaan. |
-| **Radio** | Geluidskaart van de set. *Besturing*: **CAT** als je set in de lijst staat (of tik *Zoek mijn set*), anders RTS/DTR met de PTT-poort. RNode-poort voor 433 en/of 868 (heb je er maar één: de andere op *Niet aangesloten*), zendvermogen. Opslaan. Dan **Testuitzending**: gaat de set op zenden? Zendniveau met de schuifbalk zo dat het packet-geluid schoon klinkt (begin bij 50%). |
+| **Radio** | Volg de stappen bovenaan: **1 Zoek mijn set** en bij het voorstel **2 Gebruiken** (met de menu-instellingen van je set). Set zonder CAT (Digirig): *Handmatig instellen*, RTS met de PTT-poort, geluidskaart. Kies onder *RNodes* de poort voor 433 en/of 868 (heb je er maar één: de andere op *Niet aangesloten*) en het zendvermogen; opslaan. Dan **3 Testuitzending**: gaat de set op zenden? Zendniveau met de schuifbalk zo dat het packet-geluid schoon klinkt (begin bij 50%). |
 | **Netwerk** | Gemeente, **2 m-frequentie**, disciplines met de roepnaam van hun eindpost, LoRa-instellingen. Gelijk houden op alle steunpunten van de gemeente: één persoon vult dit in en deelt het met **Exporteren**; de anderen **Inladen**. Opslaan. |
 | **Kaart** | *Nieuwe kaart maken* (de aanmeldkaart met QR-code). |
 | **Posities** | Eenmalig, **met internet**: offline kaart downloaden (gemeente, straal 10 km, detail 16). Daarna zie je hier zonder internet waar de vrijwilligers het laatst gehoord zijn, met het steunpunt als blauw vierkant (de positie van tabblad **Steunpunt**; nog niet ingevuld: *Steunpunt op de kaart aanwijzen* en op de plek tikken). |
@@ -162,7 +162,7 @@ lamineren). Ter plekke zonder printer: **QR-code groot tonen** en van je telefoo
 | Tabblad | Wat doen |
 |---|---|
 | **Instellingen** | Naam van de post, roepnaam (= die van de installatie), **2 m-frequentie**, disciplines (of *Alle meldingen*), eventueel meelezen. Opslaan. Heb je het netwerkbestand van de gemeente: onderaan **Inladen** (neemt frequentie en disciplines over). |
-| **Radio** | Geluidskaart van de set. *Besturing*: **CAT** als je set in de lijst staat (of *Zoek mijn set*), anders RTS/DTR met de PTT-poort. Opslaan. Dan **Testuitzending**: gaat de set op zenden? Zendniveau met de schuifbalk zo dat het packet-geluid schoon klinkt (begin bij 50%). |
+| **Radio** | Volg de stappen bovenaan: **1 Zoek mijn set** en bij het voorstel **2 Gebruiken** (met de menu-instellingen van je set). Set zonder CAT (Digirig): *Handmatig instellen*, RTS met de PTT-poort, geluidskaart; opslaan. Dan **3 Testuitzending**: gaat de set op zenden? Zendniveau met de schuifbalk zo dat het packet-geluid schoon klinkt (begin bij 50%). |
 | **Posities** | Eenmalig, **met internet**: vul de gemeente in, kies de straal (10 km is genoeg voor een gemeente als Deventer) en detail (16), en klik **Kaart downloaden** (een paar minuten). Zie *Meldingen op de kaart* hieronder. |
 | **Status** | Alles groen? Vul *Dienstdoende operator* in. |
 
@@ -346,6 +346,20 @@ IFAC-wachtwoord alleen via een vertrouwelijk kanaal door.
 - zet desgewenst het zendvermogen, in watt (blijf binnen je vergunning);
 - zet de set **terug** als iemand eraan draait (binnen een minuut; nooit tijdens het zenden).
 Weet je model, poort of snelheid niet: **Zoek mijn set**.
+
+**Het tabblad Radio** is opgebouwd zoals het tabblad Set van AX25Chat: bovenaan de stappen
+(**1 Zoek mijn set**, **2 Gebruiken**, **3 Testuitzending**), dan de huidige set, Zoek mijn set met de
+voorstellen, de testuitzending, op het steunpunt de **RNodes**, en onderaan **Handmatig instellen**
+(ingeklapt; daar kies je zelf geluidskaart, CAT of RTS/DTR, poort, snelheid en handshake).
+
+**Setprofielen.** Zoek mijn set gebruikt dezelfde lijst met werkende instellingen per set als AX25Chat
+([setprofielen](https://github.com/ieddev/setprofielen), op ied.nl). Die combinaties probeert de Pi eerst,
+en bij het voorstel staan de **menu-instellingen van de set** (*Instellingen op de set*). Er zit een lijst
+bij elke versie van Noodnet, dus het werkt ook zonder internet. Heeft de Pi internet, dan haalt Zoek mijn
+set de nieuwste lijst op (een paar seconden; lukt het niet, dan gaat hij door met de bewaarde lijst).
+Daarbij gaat alleen een willekeurig installatienummer mee voor een anonieme telling: geen roepnaam en
+niets over de set. Noodnet stuurt zelf geen meldingen terug. Uitzetten of de lijst nu bijwerken: onder
+Zoek mijn set, *Setprofielen*.
 
 Instellingen in de set voor CAT (getest met de IC-9700):
 

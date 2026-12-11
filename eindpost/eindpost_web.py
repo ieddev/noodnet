@@ -174,6 +174,11 @@ input[type=text],input[type=number],input[type=password],select{width:100%;paddi
 button,.knop{display:inline-block;padding:10px 18px;border:0;border-radius:8px;background:var(--knop);color:#fff;font-size:16px;font-weight:600;cursor:pointer;text-decoration:none}
 button.licht{background:transparent;color:var(--blauw);border:1px solid var(--lijn)}button.gevaar{background:var(--rood)}
 .balk{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.stapbalk{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.stap{padding:6px 12px;border-radius:999px;
+border:1px solid var(--lijn);color:var(--tekst);text-decoration:none;font-size:15px}.stap b{display:inline-block;
+min-width:1.4em;text-align:center}.stap.nu{background:var(--blauw);border-color:var(--blauw);color:#fff}
+.stap.klaar{background:var(--groen-z);color:var(--groen);border-color:transparent}
+.voorstel{border:2px solid var(--blauw);border-radius:10px;padding:10px 14px;margin-top:12px}.voorstel h3{margin:0 0 4px}
 .melding{padding:12px 14px;border-radius:8px;margin-bottom:12px}.ok{background:var(--groen-z);color:var(--groen)}
 .fout{background:var(--rood-z);color:var(--rood)}.let{background:var(--oranje-z);color:var(--oranje)}
 table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--lijn);vertical-align:middle}
@@ -599,8 +604,8 @@ class Handler(BaseHTTPRequestHandler):
                 sys.stderr.write(uit + "\n")
             return self._stuur(uit or "ok", soort="text/plain; charset=utf-8")
         if pad == "radiotest":
-            return self._stuur(pagina("radio", radio.verwerk_test(inst.get("roepnaam"), f) +
-                                      radio.html_radio("eindpost", verborgen()), inst))
+            return self._stuur(pagina("radio", radio.html_radio("eindpost", verborgen(), stap="test",
+                                                                test=radio.verwerk_test(inst.get("roepnaam"), f)), inst))
         if pad == "set_nu":
             meld = radio.rig.zet_set(radio.instellingen())
             radio.rig.log("Set ingesteld via de beheerpagina" + (": " + "; ".join(meld) if meld else ""))
@@ -608,7 +613,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._stuur(pagina("radio", uit + radio.html_radio("eindpost", verborgen()), inst))
         if pad == "set_zoek":
             uitslag = radio.verwerk_zoek("eindpost", inst.get("roepnaam"), herstart, verborgen())
-            return self._stuur(pagina("radio", radio.html_radio("eindpost", verborgen(), zoekuitslag=uitslag), inst))
+            return self._stuur(pagina("radio", radio.html_radio("eindpost", verborgen(), zoekuitslag=uitslag, stap="gebruik"), inst))
+        if pad == "setprofielen":
+            gelukt, tekst = radio.verwerk_setprofielen(f)
+            return self._terug("/radio", ("ok:" if gelukt else "fout:") + tekst)
         if pad == "set_kies":
             fouten, diensten = radio.kies_set("eindpost", f, inst.get("roepnaam"), None)
             if fouten:

@@ -182,6 +182,7 @@ for ROL in steunpunt eindpost; do
   M="$BASIS/$ROL"
   mkdir -p "$M/leaflet" "$M/diensten"
   cp "$BRON"/gemeenschappelijk/*.py "$BRON"/gemeenschappelijk/*.sh "$M"/
+  cp "$BRON"/gemeenschappelijk/setprofielen-meegeleverd.json "$M"/   # setprofielen zonder internet
   cp "$BRON"/gemeenschappelijk/leaflet/* "$M/leaflet/"
   cp "$BRON/$ROL"/*.py "$M"/
   cp "$BRON/$ROL"/*.sh "$M"/ 2>/dev/null || true

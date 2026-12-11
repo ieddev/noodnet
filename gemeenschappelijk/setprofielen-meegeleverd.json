@@ -1,0 +1,451 @@
+{
+ "formaat": 1,
+ "versie": 2,
+ "bijgewerkt": "2026-12-09T10:07:34Z",
+ "bron": "https://ied.nl/",
+ "sets": [
+  {
+   "id": 22,
+   "merk": "Baofeng",
+   "model": "UV-5R",
+   "hamlib_model": 0,
+   "yaesu_id": [],
+   "alleen_hf": false,
+   "geen_hf": true,
+   "tips": "Geen CAT: zet het kanaal of de frequentie op de set zelf.\nMet een DigiRig: PTT via RTS, VOX op de set uit. TXDELAY 300-400 ms (Handmatig instellen).\nLage zendstand, squelch laag (SQL 1-2). Volume rond de helft; de luistertest zegt of het goed staat.",
+   "usb": [],
+   "profielen": [
+    {
+     "id": 6,
+     "platform": "alle",
+     "cat_model": 0,
+     "cat_baud": 0,
+     "cat_handshake": "",
+     "ptt_methode": "RTS",
+     "ptt_letter": "",
+     "cat_mode": "",
+     "modem": "1200",
+     "txdelay_ms": 350,
+     "geluid": "USB Audio Device",
+     "aansluiting": "digirig",
+     "hamlib_min": "",
+     "status": "goedgekeurd",
+     "werkt": 0,
+     "mislukt": 0,
+     "notitie": "Getest door PD3PAM: UV-5R met DigiRig, PTT via RTS."
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "merk": "Icom",
+   "model": "IC-705",
+   "hamlib_model": 3085,
+   "yaesu_id": [],
+   "alleen_hf": false,
+   "geen_hf": false,
+   "tips": "Windows: installeer eerst de Icom USB-driver voor de IC-705, anders zijn er geen COM-poorten.\nMENU > SET > Connectors > MOD Input > DATA MOD: USB. USB MOD Level: 50% als begin.\nConnectors > USB SEND/Keying > USB SEND: OFF (PTT via CAT).\nCI-V > CI-V USB Port: Unlink from [REMOTE]. CI-V USB Baud Rate: Auto of 115200. CI-V Address: A4h.\nOp de accu zendt hij 5 W, met 13,8 V 10 W.",
+   "usb": [
+    {
+     "vid_pid": "0c26:0036",
+     "naam": "IC-705"
+    }
+   ],
+   "profielen": []
+  },
+  {
+   "id": 4,
+   "merk": "Icom",
+   "model": "IC-7100",
+   "hamlib_model": 3070,
+   "yaesu_id": [],
+   "alleen_hf": false,
+   "geen_hf": false,
+   "tips": "",
+   "usb": [
+    {
+     "vid_pid": "10c4:ea60",
+     "naam": "IC-7100"
+    }
+   ],
+   "profielen": []
+  },
+  {
+   "id": 2,
+   "merk": "Icom",
+   "model": "IC-7300",
+   "hamlib_model": 3073,
+   "yaesu_id": [],
+   "alleen_hf": true,
+   "geen_hf": false,
+   "tips": "Geen 2 m: gebruik hem op HF (300 baud, USB-D); APRS-baken op HF 30 m.\nMENU > SET > Connectors > MOD Input > DATA MOD: USB. USB MOD Level: 50-70%.\nUSB SEND: OFF (PTT via CAT), zonder DATA VOX. CI-V USB Port: Unlink from [REMOTE].\nALC net een beetje laten uitslaan.",
+   "usb": [
+    {
+     "vid_pid": "10c4:ea60",
+     "naam": "IC-7300"
+    }
+   ],
+   "profielen": [
+    {
+     "id": 3,
+     "platform": "alle",
+     "cat_model": 3073,
+     "cat_baud": 115200,
+     "cat_handshake": "",
+     "ptt_methode": "CAT",
+     "ptt_letter": "",
+     "cat_mode": "PKTUSB",
+     "modem": "300",
+     "txdelay_ms": 0,
+     "geluid": "USB Audio CODEC",
+     "hamlib_min": "",
+     "status": "goedgekeurd",
+     "werkt": 0,
+     "mislukt": 0,
+     "notitie": "Getest door PD3PAM (Linux, Windows vanaf win-v0.9), HF 300 baud."
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "merk": "Icom",
+   "model": "IC-910",
+   "hamlib_model": 3044,
+   "yaesu_id": [],
+   "alleen_hf": false,
+   "geen_hf": true,
+   "tips": "",
+   "usb": [],
+   "profielen": []
+  },
+  {
+   "id": 5,
+   "merk": "Icom",
+   "model": "IC-9100",
+   "hamlib_model": 3068,
+   "yaesu_id": [],
+   "alleen_hf": false,
+   "geen_hf": false,
+   "tips": "",
+   "usb": [
+    {
+     "vid_pid": "10c4:ea60",
+     "naam": "IC-9100"
+    }
+   ],
+   "profielen": []
+  },
+  {
+   "id": 1,
+   "merk": "Icom",
+   "model": "IC-9700",
+   "hamlib_model": 3081,
+   "yaesu_id": [],
+   "alleen_hf": false,
+   "geen_hf": true,
+   "tips": "MENU > SET > Connectors > MOD Input > DATA MOD: USB. USB MOD Level: 50% als begin.\nUSB SEND: OFF (PTT via CAT). Op Windows werkt ook USB (B) RTS; zet hem dan even op OFF bij Zoek mijn set.\nCI-V > CI-V USB Port: Unlink from [REMOTE]. CI-V USB Baud Rate: 115200. CI-V Address: A2h.\nOntvangstniveau via AF Output Level op de set (de USB Audio CODEC heeft geen opnameschuif).",
+   "usb": [
+    {
+     "vid_pid": "10c4:ea60",
+     "naam": "IC-9700"
+    }
+   ],
+   "profielen": [
+    {
+     "id": 1,
+     "platform": "alle",
+     "cat_model": 3081,
+     "cat_baud": 115200,
+     "cat_handshake": "",
+     "ptt_methode": "CAT",
+     "ptt_letter": "",
+     "cat_mode": "PKTFM",
+     "modem": "1200",
+     "txdelay_ms": 0,
+     "geluid": "USB Audio CODEC",
+     "hamlib_min": "",
+     "status": "goedgekeurd",
+     "werkt": 0,
+     "mislukt": 0,
+     "notitie": "Getest door PD3PAM (Pi, Linux; Windows vanaf win-v0.9). USB SEND: OFF."
+    },
+    {
+     "id": 2,
+     "platform": "windows",
+     "cat_model": 3081,
+     "cat_baud": 115200,
+     "cat_handshake": "",
+     "ptt_methode": "RTS",
+     "ptt_letter": "B",
+     "cat_mode": "PKTFM",
+     "modem": "1200",
+     "txdelay_ms": 0,
+     "geluid": "USB Audio CODEC",
+     "hamlib_min": "",
+     "status": "goedgekeurd",
+     "werkt": 0,
+     "mislukt": 0,
+     "notitie": "Getest door PD3PAM: USB SEND = USB (B) RTS, zenden via RTS op poort B."
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "merk": "Icom",
+   "model": "ID-5100",
+   "hamlib_model": 3071,
+   "yaesu_id": [],
+   "alleen_hf": false,
+   "geen_hf": true,
+   "tips": "",
+   "usb": [
+    {
+     "vid_pid": "10c4:ea60",
+     "naam": "ID-5100"
+    }
+   ],
+   "profielen": []
+  },
+  {
+   "id": 20,
+   "merk": "Kenwood",
+   "model": "TH-D74",
+   "hamlib_model": 2042,
+   "yaesu_id": [],
+   "alleen_hf": false,
+   "geen_hf": true,
+   "tips": "",
+   "usb": [],
+   "profielen": []
+  },
+  {
+   "id": 18,
+   "merk": "Kenwood",
+   "model": "TM-D710",
+   "hamlib_model": 2034,
+   "yaesu_id": [],
+   "alleen_hf": false,
+   "geen_hf": true,
+   "tips": "",
+   "usb": [],
+   "profielen": []
+  },
+  {
+   "id": 19,
+   "merk": "Kenwood",
+   "model": "TM-V71",
+   "hamlib_model": 2035,
+   "yaesu_id": [],
+   "alleen_hf": false,
+   "geen_hf": true,
+   "tips": "",
+   "usb": [],
+   "profielen": []
+  },
+  {
+   "id": 17,
+   "merk": "Kenwood",
+   "model": "TS-2000",
+   "hamlib_model": 2014,
+   "yaesu_id": [],
+   "alleen_hf": false,
+   "geen_hf": false,
+   "tips": "",
+   "usb": [],
+   "profielen": []
+  },
+  {
+   "id": 21,
+   "merk": "Kenwood",
+   "model": "TS-790",
+   "hamlib_model": 2007,
+   "yaesu_id": [],
+   "alleen_hf": false,
+   "geen_hf": true,
+   "tips": "",
+   "usb": [],
+   "profielen": []
+  },
+  {
+   "id": 23,
+   "merk": "Motorola",
+   "model": "GM-340",
+   "hamlib_model": 0,
+   "yaesu_id": [],
+   "alleen_hf": false,
+   "geen_hf": true,
+   "tips": "Geen CAT: programmeer vooraf een kanaal met de packetfrequentie (en een met 144,800 voor APRS).\nMet een DigiRig: PTT via RTS. APRS-baken alleen als de set zelf op 144,800 staat.",
+   "usb": [],
+   "profielen": [
+    {
+     "id": 7,
+     "platform": "alle",
+     "cat_model": 0,
+     "cat_baud": 0,
+     "cat_handshake": "",
+     "ptt_methode": "RTS",
+     "ptt_letter": "",
+     "cat_mode": "",
+     "modem": "1200",
+     "txdelay_ms": 300,
+     "geluid": "USB Audio Device",
+     "aansluiting": "digirig",
+     "hamlib_min": "",
+     "status": "goedgekeurd",
+     "werkt": 0,
+     "mislukt": 0,
+     "notitie": "Getest door PD3PAM: GM-340 met DigiRig, PTT via RTS."
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "merk": "Yaesu",
+   "model": "FT-817",
+   "hamlib_model": 1020,
+   "yaesu_id": [],
+   "alleen_hf": false,
+   "geen_hf": false,
+   "tips": "",
+   "usb": [],
+   "profielen": []
+  },
+  {
+   "id": 11,
+   "merk": "Yaesu",
+   "model": "FT-818",
+   "hamlib_model": 1041,
+   "yaesu_id": [],
+   "alleen_hf": false,
+   "geen_hf": false,
+   "tips": "",
+   "usb": [],
+   "profielen": []
+  },
+  {
+   "id": 16,
+   "merk": "Yaesu",
+   "model": "FT-847",
+   "hamlib_model": 1001,
+   "yaesu_id": [],
+   "alleen_hf": false,
+   "geen_hf": false,
+   "tips": "",
+   "usb": [],
+   "profielen": []
+  },
+  {
+   "id": 13,
+   "merk": "Yaesu",
+   "model": "FT-857",
+   "hamlib_model": 1022,
+   "yaesu_id": [],
+   "alleen_hf": false,
+   "geen_hf": false,
+   "tips": "",
+   "usb": [],
+   "profielen": []
+  },
+  {
+   "id": 15,
+   "merk": "Yaesu",
+   "model": "FT-897",
+   "hamlib_model": 1023,
+   "yaesu_id": [],
+   "alleen_hf": false,
+   "geen_hf": false,
+   "tips": "",
+   "usb": [],
+   "profielen": []
+  },
+  {
+   "id": 14,
+   "merk": "Yaesu",
+   "model": "FT-897D",
+   "hamlib_model": 1043,
+   "yaesu_id": [],
+   "alleen_hf": false,
+   "geen_hf": false,
+   "tips": "",
+   "usb": [],
+   "profielen": []
+  },
+  {
+   "id": 8,
+   "merk": "Yaesu",
+   "model": "FT-991 / FT-991A",
+   "hamlib_model": 1035,
+   "yaesu_id": [
+    "0570",
+    "0670"
+   ],
+   "alleen_hf": false,
+   "geen_hf": false,
+   "tips": "031 CAT RATE: 4800 (standaard) of 38400. 033 CAT RTS: ENABLE.\n077 FM PKT PORT SELECT: USB. DATA IN SELECT: REAR.\nCAT op de Enhanced COM Port; de Standard COM Port is voor PTT via RTS.\nSluit Ham Radio Deluxe, JTDX en WSJT-X: een COM-poort kan maar door één programma open zijn.",
+   "usb": [
+    {
+     "vid_pid": "10c4:ea70",
+     "naam": ""
+    }
+   ],
+   "profielen": [
+    {
+     "id": 4,
+     "platform": "windows",
+     "cat_model": 1035,
+     "cat_baud": 38400,
+     "cat_handshake": "",
+     "ptt_methode": "CAT",
+     "ptt_letter": "",
+     "cat_mode": "PKTFM",
+     "modem": "1200",
+     "txdelay_ms": 0,
+     "geluid": "USB Audio CODEC",
+     "hamlib_min": "",
+     "status": "goedgekeurd",
+     "werkt": 0,
+     "mislukt": 0,
+     "notitie": "Getest met een FT-991A (Windows, win-v0.27, Enhanced COM Port)."
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "merk": "Yaesu",
+   "model": "FTDX3000",
+   "hamlib_model": 1037,
+   "yaesu_id": [
+    "0462"
+   ],
+   "alleen_hf": true,
+   "geen_hf": false,
+   "tips": "Geen 2 m: gebruik hem op HF (300 baud, USB-D); APRS-baken op HF 30 m.\n037 CAT SELECT: USB. 038 CAT RATE: 4800 (standaard) of 38400. 040 CAT RTS: ENABLE.\n075 DATA IN SELECT: DATA of USB. Geen USB Audio CODEC bij de set? Dan een losse geluidskaart op DATA.",
+   "usb": [
+    {
+     "vid_pid": "10c4:ea70",
+     "naam": ""
+    }
+   ],
+   "profielen": []
+  },
+  {
+   "id": 10,
+   "merk": "Yaesu",
+   "model": "FTX-1",
+   "hamlib_model": 1051,
+   "yaesu_id": [
+    "0840"
+   ],
+   "alleen_hf": false,
+   "geen_hf": false,
+   "tips": "CAT-1 RATE: 38400 (standaard). RPTT SELECT (MODE DATA en MODE FM): OFF.\nMODE DATA > MOD SOURCE: USB. USB MOD GAIN en USB OUT LEVEL: 50 als begin.\nHamlib 4.7 of nieuwer kent hem; een oudere Hamlib stuurt hem als FT-991 aan.\nZet het eigen APRS-baken van de set uit als AX25Chat het baken doet.",
+   "usb": [
+    {
+     "vid_pid": "10c4:ea70",
+     "naam": ""
+    }
+   ],
+   "profielen": []
+  }
+ ]
+}

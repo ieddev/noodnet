@@ -21,6 +21,7 @@ import sys
 import time
 
 import noodnet_rig as rig
+import noodnet_setprofielen as sp
 
 e = html.escape
 
@@ -495,7 +496,7 @@ def advies_niveau(niveau):
     return "bruikbaar (ideaal is rond 50)"
 
 
-def html_testuitzending(verborgen, r=None):
+def html_testuitzending(verborgen, r=None, uitslag=""):
     r = r or instellingen()
     m = mixer(r.get("geluidskaart"))
     ptt = "Er is geen PTT-poort gekozen: de set moet dan op VOX staan." if not r.get("ptt_poort") and not rig.cat_actief(r) else ""
@@ -511,7 +512,7 @@ def html_testuitzending(verborgen, r=None):
                 f'<b style="min-width:3em">{int(waarde)}%</b></div>')
 
     ontv = html_gehoord()
-    return f"""<section id="test"><h2>Geluidsniveau en testuitzending</h2>
+    return f"""<section id="test"><h2>3 Geluidsniveau en testuitzending</h2>{uitslag}
 <form method="post" action="/radiotest">{verborgen}
 {balk("zend", "Zendniveau", "Pi naar de set: bepaalt de zwaai")}
 {balk("ontvang", "Ontvangstniveau", "set naar de Pi")}
@@ -592,7 +593,61 @@ def html_set(rol, verborgen, r):
 {('<details style="margin-top:10px"><summary>Laatste acties</summary><table>' + log + '</table></details>') if log else ''}</section>"""
 
 
-def html_radio(rol, verborgen, r=None, fouten=(), zoekuitslag=""):
+STAPPEN = [("zoek", "Zoek mijn set"), ("gebruik", "Gebruiken"), ("test", "Testuitzending")]
+
+
+def html_stappen(rol, stap=""):
+    """De stappen bovenaan het tabblad Radio (zoals het tabblad Set in AX25Chat); de stap waar je bent licht op."""
+    doel = {"zoek": "#zoek", "gebruik": "#zoek", "test": "#test"}
+    nr = [k for k, _ in STAPPEN].index(stap) if stap in doel else -1
+    uit = "".join(f'<a href="{doel[k]}" class="stap {"nu" if i == nr else ("klaar" if i < nr else "")}"><b>{i + 1}</b> {e(naam)}</a>'
+                  for i, (k, naam) in enumerate(STAPPEN))
+    extra = " Kies daarna onderaan de <a href='#rnodes'>RNodes</a>." if rol == "steunpunt" else ""
+    return (f'<section id="stappen"><h2>Set instellen in 3 stappen</h2><div class="stapbalk">{uit}</div>'
+            f'<p class="uitleg">Zoek de set, tik bij het voorstel op <b>Gebruiken</b> en doe een testuitzending.{extra} '
+            f'Lukt zoeken niet, gebruik dan <a href="#handmatig">Handmatig instellen</a>.</p></section>')
+
+
+def html_setprofielen(verborgen):
+    """Uitklapblok onder Zoek mijn set: setprofielen aan/uit en de lijst nu bijwerken."""
+    laatste = sp.LAATSTE.get("tekst") or ""
+    return f"""<details id="setprofielen"><summary>Setprofielen (gedeelde instellingen per set)</summary>
+<form method="post" action="/setprofielen">{verborgen}<p class="uitleg">Werkende instellingen per set, gedeeld door gebruikers
+van Noodnet en AX25Chat (lijst op ied.nl). Zoek mijn set probeert die eerst en laat de menu-instellingen van de set zien.
+Er zit een lijst bij deze versie, dus het werkt ook zonder internet. Heeft {'deze computer' if PC else 'de Pi'} internet,
+dan haalt Zoek mijn set de nieuwste lijst op. Daarbij gaat alleen een willekeurig installatienummer mee (voor een
+anonieme telling), geen roepnaam en niets over de set.</p>
+<p class="mono">Lijst: {e(sp.omschrijving())}</p>{f"<p class='uitleg'>{e(laatste)}</p>" if laatste else ""}
+<label><input type="checkbox" name="aan" value="1"{" checked" if sp.aan() else ""} style="width:auto"> Setprofielen gebruiken</label>
+<div class="balk"><button type="submit" name="actie" value="opslaan" class="licht">Opslaan</button>
+<button type="submit" name="actie" value="bijwerken" class="licht">Lijst nu bijwerken</button></div></form></details>"""
+
+
+def verwerk_setprofielen(f):
+    """Formulier Setprofielen. Geeft (gelukt, tekst)."""
+    if f.get("actie") == "bijwerken":
+        return sp.bijwerken(timeout=10)
+    sp.zet_aan(f.get("aan") == "1")
+    return True, ("Setprofielen staan aan." if sp.aan() else
+                  "Setprofielen staan uit: Zoek mijn set gebruikt alleen wat Noodnet zelf kent.")
+
+
+def html_zoek(verborgen, zoekuitslag=""):
+    return f"""<section id="zoek"><h2>1 Zoek mijn set</h2><form method="post" action="/set_zoek" style="margin:0">{verborgen}
+<p class="uitleg">{'Deze computer' if PC else 'De Pi'} probeert de bekende sets op de USB-poorten (niet de RNodes, en niet de
+PTT-poort van een SCU-17), eerst met de instellingen uit de setprofielen. Zet de set aan. Dit duurt tot anderhalve minuut;
+Direwolf is zolang even uit.</p>
+<div class="melding let">Zet vóór het zoeken <b>PTT via RTS/DTR in de set uit</b> (IC-9700: <i>USB SEND</i> = OFF), en zorg dat er een
+goede antenne of dummyload op de set zit. Anders kan de set kort gaan zenden als een poort wordt geopend. Welke
+menu-instellingen jouw set nodig heeft, zie je na het zoeken bij het voorstel.</div>
+<button type="submit">Zoek mijn set</button></form>{f'<div style="margin-top:14px">{zoekuitslag}</div>' if zoekuitslag else ''}
+{html_setprofielen(verborgen)}</section>"""
+
+
+def html_radio(rol, verborgen, r=None, fouten=(), zoekuitslag="", stap="", test=""):
+    """Tabblad Radio, opgebouwd als het tabblad Set van AX25Chat: stappen, huidige set, 1 Zoek mijn set (met de
+    voorstellen en setprofielen), 2 Gebruiken (in het voorstel), 3 Testuitzending; daaronder de RNodes (steunpunt)
+    en Handmatig instellen (ingeklapt)."""
     r = r or instellingen()
     kaarten = geluidskaarten()
     poorten = seriele_poorten()
@@ -613,23 +668,27 @@ def html_radio(rol, verborgen, r=None, fouten=(), zoekuitslag=""):
     methode = r.get("ptt_methode") or "RTS"
     methode_opties = opties([("CAT", "CAT – de Pi bestuurt de set (aanbevolen)"),
                              ("RTS", "RTS – alleen PTT (Digirig, SCU-17)"), ("DTR", "DTR – alleen PTT")], methode)
-    model_opties = opties([(m, f"{merk} {naam}") for m, merk, naam, _ in rig.MODELLEN], r.get("cat_model") or "", "- kies je set -")
+    modellen = sorted(rig.MODEL_NAAM.items(), key=lambda x: x[1].lower())
+    model_opties = opties(modellen, r.get("cat_model") or "", "- kies je set -")
     cat_poort_opties = opties(poorten, r.get("cat_poort") or "", "- kies -")
     baud_opties = opties([(b, f"{b} baud") for b in rig.SNELHEDEN], r.get("cat_baud") or "", "standaard van het model")
+    hs_opties = opties([("", "Standaard van het model"), ("geen", "Geen handshake, RTS aan")], r.get("cat_handshake") or "")
     verm = "" if r.get("cat_watt") in (None, "") else f"{float(r['cat_watt']):g}"
     fout_html = "".join(f'<div class="melding fout">{e(f)}</div>' for f in fouten)
     rnode = ""
     if rol == "steunpunt":
-        rnode = f"""<section><h2>RNodes (LoRa)</h2><p class="uitleg">Kies voor elke RNode de USB-poort. Frequentie, SF, BW, CR en IFAC
+        rnode = f"""<section id="rnodes"><h2>RNodes (LoRa)</h2><p class="uitleg">Kies voor elke RNode de USB-poort. Frequentie, SF, BW, CR en IFAC
 komen van het tabblad Netwerk; hier alleen de poort en het zendvermogen van de Pi zelf.</p>
 <label>RNode 433 MHz</label><select name="rnode_433">{opties(poorten, r.get('rnode_433', ''), 'Niet aangesloten')}</select>
 <label>Zendvermogen 433 <small>dBm; max 10 mW e.r.p.</small></label><input type="number" name="txpower_433" value="{e(str(r.get('txpower_433', 10)))}" min="0" max="10">
 <label>RNode 868 MHz</label><select name="rnode_868">{opties(poorten, r.get('rnode_868', ''), 'Niet aangesloten')}</select>
 <label>Zendvermogen 868 <small>dBm; max 500 mW e.r.p. op 869,525 MHz</small></label><input type="number" name="txpower_868" value="{e(str(r.get('txpower_868', 14)))}" min="0" max="27">
-<p class="uitleg" style="margin-top:8px">Weet je niet welke poort welke RNode is? Trek er één uit, ververs de pagina en kijk welke verdwijnt.</p></section>"""
+<p class="uitleg" style="margin-top:8px">Weet je niet welke poort welke RNode is? Trek er één uit, ververs de pagina en kijk welke verdwijnt.</p>
+<div class="balk"><button type="submit">Opslaan en herstarten</button></div></section>"""
     geen = "" if poorten else "<div class='melding let'>Geen USB-seriële apparaten gevonden. Zijn de set en de RNodes aangesloten en aan?</div>"
-    return f"""{fout_html}{zoekuitslag}{geen}{html_set(rol, verborgen, r)}<form method="post" action="/radio">{verborgen}
-<section><h2>2 m-transceiver</h2><p class="uitleg">De roepnaam komt van het tabblad {'Steunpunt' if rol == 'steunpunt' else 'Instellingen'}.
+    handmatig = f"""<details id="handmatig"{' open' if fouten else ''}><summary>Handmatig instellen</summary>
+<section style="margin-top:10px"><p class="uitleg">Meestal niet nodig: Zoek mijn set vult dit in. Ook voor een set zonder CAT
+(Digirig, Baofeng, GM340: RTS). De roepnaam komt van het tabblad {'Steunpunt' if rol == 'steunpunt' else 'Instellingen'}.
 Na opslaan worden Direwolf (en bij CAT rigctld) opnieuw gestart.</p>
 <label>Geluidskaart van de set</label><select name="geluidskaart">{kaart_opties}</select>
 <label>Besturing van de set</label><select name="ptt_methode" id="ptt_methode" onchange="toonCat()">{methode_opties}</select>
@@ -637,31 +696,35 @@ Na opslaan worden Direwolf (en bij CAT rigctld) opnieuw gestart.</p>
 <label>Set <small>staat je set er niet bij? Kies RTS/DTR hierboven</small></label><select name="cat_model">{model_opties}</select>
 <div class="rij"><div><label>CAT-poort</label><select name="cat_poort">{cat_poort_opties}</select></div>
 <div><label>Snelheid</label><select name="cat_baud">{baud_opties}</select></div></div>
+<label>Handshake <small>alleen veranderen als de set (bijv. Yaesu FT-991A) niet antwoordt</small></label>
+<select name="cat_handshake">{hs_opties}</select>
 <label>Zendvermogen <small>in watt; leeg = niet aanpassen. Blijf binnen je vergunning (bijv. N-licentie 25 W).</small></label>
 <input type="text" name="cat_watt" value="{e(verm)}" inputmode="decimal" placeholder="leeg = zoals de set staat">
 <p class="uitleg" style="margin-top:8px">De Pi zet de set op de frequentie van de gemeente in de <b>datamode</b> (FM-D/PKT): dan komt het
 geluid van USB. PTT gaat via CAT. Icom: CI-V-adres op standaard laten.</p></div>
 <div id="rts_deel"><label>PTT-poort</label><select name="ptt_poort">{poort_opties}</select>
 <p class="uitleg" style="margin-top:8px">FT-818 met SCU-17: poort B met RTS. Digirig: de CP2102N-poort met RTS. IC-9700: in de set <i>MENU &gt; SET &gt; Connectors &gt; USB SEND</i> op
-<b>USB (A) RTS</b> zetten en hier poort A met RTS kiezen.</p></div></section>
-{rnode}
-<div class="balk"><button type="submit">Opslaan en herstarten</button></div></form>
-<form method="post" action="/set_zoek" style="margin:20px 0 16px">{verborgen}<section><h2>Zoek mijn set</h2>
-<p class="uitleg">Weet je niet welk model, welke poort of welke snelheid? De Pi probeert de bekende sets op de USB-poorten
-(niet de RNodes, en niet de PTT-poort van een SCU-17). Zet de set aan. Dit duurt tot anderhalve minuut; Direwolf is zolang even uit.</p>
-<div class="melding let">Zet vóór het zoeken <b>PTT via RTS/DTR in de set uit</b> (IC-9700: <i>USB SEND</i> = OFF), en zorg dat er een
-goede antenne of dummyload op de set zit. Anders kan de set kort gaan zenden als de Pi een poort opent.</div>
-<button type="submit" class="licht">Zoek mijn set</button></section></form>
+<b>USB (A) RTS</b> zetten en hier poort A met RTS kiezen.</p></div>
+<div class="balk"><button type="submit">Opslaan en herstarten</button></div></section></details>"""
+    return (f"""{fout_html}{geen}{html_stappen(rol, stap)}{html_set(rol, verborgen, r)}{html_zoek(verborgen, zoekuitslag)}
+{html_testuitzending(verborgen, r, test)}
+<form method="post" action="/radio">{verborgen}{rnode}{handmatig}</form>
 <script>function toonCat(){{var c=document.getElementById('ptt_methode').value==='CAT';
-document.getElementById('cat_deel').style.display=c?'':'none';document.getElementById('rts_deel').style.display=c?'none':'';}}toonCat();</script>
-{html_testuitzending(verborgen, r)}"""
+document.getElementById('cat_deel').style.display=c?'':'none';document.getElementById('rts_deel').style.display=c?'none':'';}}toonCat();</script>""")
+
+
+VOORSTEL = ("cat_model", "cat_poort", "cat_baud", "cat_handshake", "cat_mode", "geluidskaart")
 
 
 def verwerk_zoek(rol, roepnaam, herstart, verborgen):
-    """Zoek mijn set: CAT-poorten vrijmaken, zoeken, uitslag tonen (nog niet opslaan). Geeft html."""
+    """Zoek mijn set: lijst bijwerken (als er internet is), CAT-poorten vrijmaken, zoeken, voorstellen tonen (nog niet
+    opslaan). Geeft html."""
     r = instellingen()
     bezet = {r.get("rnode_433"), r.get("rnode_868")} - {""}
-    poorten = [(p, l) for p, l in seriele_poorten() if p not in bezet and rig.kandidaten(os.path.basename(p))]
+    if sp.aan():
+        sp.bijwerken(timeout=4)          # geen internet: binnen een paar seconden door met de bewaarde lijst
+    spm, data = rig._setprofielen()
+    poorten = [(p, l) for p, l in seriele_poorten() if p not in bezet and rig.zoek_rondes(p, spm, data)]
     if not poorten:
         return "<div class='melding fout'>Geen USB-poorten gevonden om te proberen (de RNodes worden overgeslagen).</div>"
     # poorten vrijmaken: rigctld laten wachten en Direwolf zonder PTT starten
@@ -683,15 +746,40 @@ def verwerk_zoek(rol, roepnaam, herstart, verborgen):
     if not gevonden:
         return ("<div class='melding fout'>Geen bekende set gevonden. Staat de set aan en is de USB-kabel aangesloten? "
                 "Bij een Icom: staat <i>CI-V USB Port</i> op 'Unlink from [REMOTE]' en CI-V-adres op standaard? "
-                "Staat je set niet in de lijst, gebruik dan RTS/DTR.</div>" + "".join(f"<div class='melding let'>{e(m)}</div>" for m in meld))
-    rijen = ""
-    for pad, model, baud, hz in gevonden:
-        rijen += (f"<tr><td><b>{e(rig.MODEL_NAAM.get(model, str(model)))}</b><br><small class='mono'>{e(os.path.basename(pad))}</small></td>"
-                  f"<td>{baud} baud<br>{rig.mhz(hz)}</td><td><form method='post' action='/set_kies' style='margin:0'>{verborgen}"
-                  f"<input type='hidden' name='cat_model' value='{model}'><input type='hidden' name='cat_poort' value='{e(pad)}'>"
-                  f"<input type='hidden' name='cat_baud' value='{baud}'><button type='submit'>Gebruiken</button></form></td></tr>")
-    return ("<section><h2>Gevonden</h2><p class='uitleg'>Tik op <b>Gebruiken</b>: CAT wordt ingesteld en de set gaat naar de "
-            "frequentie van de gemeente.</p><table>" + rijen + "</table></section>")
+                "Een set zonder CAT (Digirig, Baofeng, GM340)? Gebruik dan <a href='#handmatig'>Handmatig instellen</a> met RTS.</div>"
+                + "".join(f"<div class='melding let'>{e(m)}</div>" for m in meld))
+    kaart = r.get("geluidskaart") or raad_aan(geluidskaarten(), seriele_poorten())[0]
+    labels = dict(seriele_poorten())
+    blokken = ""
+    for pad, model, baud, hz, handshake, uit_profiel in gevonden:
+        profiel, s = (None, None)
+        if spm:
+            try:
+                profiel, s = spm.beste(spm.usb_kenmerk(pad), model, baud, handshake, rig.hamlib_versie(), data)
+            except Exception:
+                profiel, s = None, None
+        cat_mode = "FM" if profiel and profiel.get("cat_mode") == "FM" else ""
+        v = {"cat_model": model, "cat_poort": pad, "cat_baud": baud, "cat_handshake": handshake, "cat_mode": cat_mode,
+             "geluidskaart": kaart}
+        velden = "".join(f"<input type='hidden' name='{k}' value='{e(str(v[k]))}'>" for k in VOORSTEL)
+        uitleg = f"Gevonden op {labels.get(pad, os.path.basename(pad))}, {baud} baud, de set staat op {rig.mhz(hz)}."
+        if uit_profiel or profiel:
+            uitleg += (f" Instellingen uit een setprofiel ({e((profiel or {}).get('status', 'gedeeld'))}): "
+                       "deze combinatie werkt ook bij anderen.")
+        tips_tekst = (s or {}).get("tips") or (spm.tips_voor_model(model, data) if spm else "")
+        tips = "".join(f"<li>{e(x.strip())}</li>" for x in tips_tekst.splitlines() if x.strip())
+        if tips:
+            tips = f"<p class='uitleg' style='margin-bottom:0'><b>Instellingen op de set</b></p><ul class='uitleg'>{tips}</ul>"
+        details = [f"geluidskaart {kaart or '? (kies hem onder Handmatig instellen)'}", f"CAT {baud} baud"]
+        if handshake == "geen":
+            details.append("zonder handshake")
+        details.append("FM" if cat_mode == "FM" else "datamode")
+        blokken += (f"<div class='voorstel'><h3>{e(rig.MODEL_NAAM.get(model, str(model)))}</h3><p class='uitleg'>{uitleg}</p>{tips}"
+                    f"<p class='mono'>{e(' · '.join(details))}</p>"
+                    f"<form method='post' action='/set_kies' style='margin:0'>{verborgen}{velden}"
+                    f"<div class='balk'><button type='submit'>2 Gebruiken</button></div></form></div>")
+    return ("<div class='melding ok'>Gevonden. Tik op <b>Gebruiken</b>: CAT wordt ingesteld en de set gaat naar de "
+            "frequentie van de gemeente.</div>" + "".join(f"<div class='melding let'>{e(m)}</div>" for m in meld) + blokken)
 
 
 def kies_set(rol, f, roepnaam, net=None):
@@ -706,7 +794,11 @@ def kies_set(rol, f, roepnaam, net=None):
         return ["Deze set/poort is niet (meer) gevonden; zoek opnieuw."], []
     if poort in (r.get("rnode_433"), r.get("rnode_868")):
         return ["Deze poort is een RNode."], []
-    r.update({"ptt_methode": "CAT", "cat_model": model, "cat_poort": poort, "cat_baud": baud, "ptt_poort": "", "_opgeslagen": True})
+    r.update({"ptt_methode": "CAT", "cat_model": model, "cat_poort": poort, "cat_baud": baud, "ptt_poort": "",
+              "cat_handshake": "geen" if f.get("cat_handshake") == "geen" else "",
+              "cat_mode": "FM" if f.get("cat_mode") == "FM" else "", "_opgeslagen": True})
+    if not r.get("geluidskaart") and f.get("geluidskaart") in [k for k, _ in geluidskaarten()]:
+        r["geluidskaart"] = f["geluidskaart"]
     schrijf(RADIO_FILE, r)
     rig.schrijf_env(r)
     maak_direwolf(roepnaam, r)
@@ -752,6 +844,7 @@ def verwerk_radio(rol, f, roepnaam, net=None):
             fouten.append("CAT: vul het zendvermogen in watt in (bijv. 25), of laat het leeg.")
         if not r.get("cat_baud"):
             r["cat_baud"] = next((b[0] for m, _, _, b in rig.MODELLEN if m == r.get("cat_model")), 19200)
+        r["cat_handshake"] = "geen" if f.get("cat_handshake") == "geen" else ""
         r["ptt_poort"] = ""
     herstart = ["noodnet-rigctld", "direwolf"]
     rnode_fouten = []

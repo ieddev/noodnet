@@ -17,6 +17,7 @@ import os
 import re
 import socket
 import subprocess
+import sys
 import threading
 import time
 
@@ -58,6 +59,8 @@ MODEL_NAAM = {m: f"{merk} {naam}" for m, merk, naam, _ in MODELLEN}
 # Bij deze sets bij het zoeken RTS met rust laten, net zoals rigctld ze later opent. (Overgenomen uit AX25Chat.)
 HANDSHAKE_HW = {1035, 2014, 2034, 2007}      # FT-991/991A, TS-2000, TM-D710, TS-790
 SNELHEDEN = [4800, 9600, 19200, 38400, 57600, 115200]
+# Zonder RTS/CTS-handshake, RTS aan: voor een set die alleen zo antwoordt (uit een setprofiel, zoals in AX25Chat).
+CONF_GEEN_HANDSHAKE = "serial_handshake=None,rts_state=ON"
 
 
 # ---------------------------------------------------------------------------
@@ -168,6 +171,8 @@ def schrijf_env(r):
         tmp = ENV_FILE + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             f.write(f"MODEL={int(r['cat_model'])}\nPOORT={r['cat_poort']}\nBAUD={int(r.get('cat_baud') or 19200)}\n")
+            if r.get("cat_handshake") == "geen":
+                f.write(f"CONF={CONF_GEEN_HANDSHAKE}\n")
         os.replace(tmp, ENV_FILE)
     elif os.path.exists(ENV_FILE):
         os.remove(ENV_FILE)
@@ -367,10 +372,14 @@ def kandidaten(poortnaam):
     return [m for m, *_ in MODELLEN]
 
 
-def probeer(model, poort, baud, timeout=4):
-    """rigctl -m model -r poort -s baud f -> frequentie in Hz of None."""
-    conf = "timeout=500,retry=0,dtr_state=OFF" if model in HANDSHAKE_HW else \
-        "timeout=500,retry=0,rts_state=OFF,dtr_state=OFF"
+def probeer(model, poort, baud, timeout=4, handshake=""):
+    """rigctl -m model -r poort -s baud f -> frequentie in Hz of None.
+    handshake 'geen': zonder RTS/CTS-handshake, RTS aan (sommige sets antwoorden alleen zo; uit een setprofiel)."""
+    if handshake == "geen":
+        conf = "timeout=500,retry=0," + CONF_GEEN_HANDSHAKE + ",dtr_state=OFF"
+    else:
+        conf = "timeout=500,retry=0,dtr_state=OFF" if model in HANDSHAKE_HW else \
+            "timeout=500,retry=0,rts_state=OFF,dtr_state=OFF"
     try:
         r = subprocess.run([RIGCTL, "-m", str(model), "-r", poort, "-s", str(baud), "-C", conf, "f"],
                            capture_output=True, text=True, timeout=timeout)
@@ -385,21 +394,74 @@ def probeer(model, poort, baud, timeout=4):
     return hz if 1000000 <= hz <= 10000000000 else None
 
 
-def zoek(poorten, max_seconden=90):
-    """poorten: [(pad, label)]. Geeft (gevonden [(pad, model, baud, freq)], [meldingen])."""
-    gevonden, meld, begin = [], [], time.time()
+_HAMLIB = {}
+
+
+def hamlib_versie():
+    """'4.5.5' uit rigctl --version, eenmaal opgevraagd; '' als onbekend."""
+    if "versie" not in _HAMLIB:
+        try:
+            r = subprocess.run([RIGCTL, "--version"], capture_output=True, text=True, timeout=10)
+            m = re.search(r"Hamlib\s+(\d+(?:\.\d+){0,2})", r.stdout or "")
+            _HAMLIB["versie"] = m.group(1) if m else ""
+        except (OSError, subprocess.TimeoutExpired):
+            _HAMLIB["versie"] = ""
+    return _HAMLIB["versie"]
+
+
+def hamlib_kent(model):
+    """Kent de geïnstalleerde Hamlib dit model (rigctl -l)? Bij twijfel (rigctl -l gaf niets): ja."""
+    if "modellen" not in _HAMLIB:
+        try:
+            r = subprocess.run([RIGCTL, "-l"], capture_output=True, text=True, timeout=10)
+            _HAMLIB["modellen"] = {int(m) for m in re.findall(r"^\s*(\d{1,6})\s", r.stdout or "", re.M)}
+        except (OSError, subprocess.TimeoutExpired):
+            _HAMLIB["modellen"] = set()
+    return not _HAMLIB["modellen"] or int(model) in _HAMLIB["modellen"]
+
+
+def _setprofielen():
+    """(module, lijst) van de setprofielen, met de sets die de code nog niet kent toegevoegd aan MODEL_NAAM;
+    (None, None) als het niet lukt of uit staat. Zoek mijn set mag hier nooit op vastlopen."""
+    try:
+        import noodnet_setprofielen as sp
+        data, bron = sp.lijst()
+        if not bron:
+            return None, None
+        sp.vul_rig(sys.modules[__name__], data)
+        return sp, data
+    except Exception:
+        return None, None
+
+
+def zoek_rondes(pad, sp=None, data=None):
+    """[(model, baud, handshake, uit_profiel)] voor deze poort: eerst de setprofielen (werkende combinaties van
+    andere gebruikers, als deze Hamlib het model kent), dan wat Noodnet zelf kent."""
     snelheden = {m: b for m, _, _, b in MODELLEN}
+    eigen = [(m, b, "") for m in kandidaten(os.path.basename(pad)) for b in snelheden.get(m, [19200, 9600])]
+    voorkeur = []
+    if sp:
+        try:
+            voorkeur = [x for x in sp.rondes(sp.usb_kenmerk(pad), hamlib_versie(), data) if hamlib_kent(x[0])]
+        except Exception:
+            voorkeur = []
+    if "cp2105" in os.path.basename(pad).lower() and "if01" in os.path.basename(pad).lower():
+        voorkeur = []      # Yaesu SCU-17 / FT-991 poort B: de PTT-poort (RTS = zenden). Nooit openen.
+    return [x + (True,) for x in voorkeur] + [x + (False,) for x in eigen if x not in voorkeur]
+
+
+def zoek(poorten, max_seconden=90):
+    """poorten: [(pad, label)]. Geeft (gevonden [(pad, model, baud, freq, handshake, uit_profiel)], [meldingen])."""
+    gevonden, meld, begin = [], [], time.time()
+    sp, data = _setprofielen()
     for pad, _ in poorten:
-        for model in kandidaten(os.path.basename(pad)):
-            for baud in snelheden.get(model, [19200, 9600]):
-                if time.time() - begin > max_seconden:
-                    meld.append("Zoeken gestopt na anderhalve minuut; kies de set eventueel zelf in de lijst.")
-                    return gevonden, meld
-                hz = probeer(model, pad, baud)
-                if hz:
-                    gevonden.append((pad, model, baud, hz))
-                    break
-            if gevonden and gevonden[-1][0] == pad:
+        for model, baud, handshake, uit_profiel in zoek_rondes(pad, sp, data):
+            if time.time() - begin > max_seconden:
+                meld.append("Zoeken gestopt na anderhalve minuut; kies de set eventueel zelf in de lijst.")
+                return gevonden, meld
+            hz = probeer(model, pad, baud, handshake=handshake)
+            if hz:
+                gevonden.append((pad, model, baud, hz, handshake, uit_profiel))
                 break
     return gevonden, meld
 

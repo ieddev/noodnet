@@ -80,8 +80,8 @@ noodnet status
 
 Daarna gaat alles zoals op de Pi, met de *procedure* ernaast (stap 4 en verder):
 
-1. **Radio**: **Zoek mijn set**, of kies zelf de geluidskaart, de besturing (CAT of RTS) en de
-   poort. Bij het steunpunt ook de RNode-poorten. Doe dit **voor elke rol apart**: de steunpunt-
+1. **Radio**: volg de stappen bovenaan: **Zoek mijn set** en **Gebruiken** (of onderaan *Handmatig
+   instellen*: geluidskaart, CAT of RTS, poort). Bij het steunpunt ook de RNode-poorten. Doe dit **voor elke rol apart**: de steunpunt-
    en eindpostinstellingen staan los van elkaar.
 2. **Netwerk** (steunpunt) of **Instellingen** (eindpost): het netwerkbestand van je gemeente laden.
 3. **Testuitzending** op het tabblad Radio.

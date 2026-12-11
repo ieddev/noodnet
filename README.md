@@ -115,6 +115,10 @@ officiële pakketten, ongewijzigd, zoals de makers ze verspreiden:
   meldingen op de eindpost.
 - [Leaflet](https://leafletjs.com) (BSD-2-Clause) voor de kaart met posities op het steunpunt
   (meegeleverd in `gemeenschappelijk/leaflet/`, met de licentietekst).
+- [Setprofielen](https://github.com/ieddev/setprofielen) (EUPL-1.2): de gedeelde lijst met werkende
+  instellingen per transceiver, dezelfde als in AX25Chat. *Zoek mijn set* probeert die eerst en toont de
+  menu-instellingen van de set. Een momentopname zit in `gemeenschappelijk/setprofielen-meegeleverd.json`
+  (werkt zonder internet).
 - De offline kaart is de **BRT-Achtergrondkaart** van het Kadaster, via [PDOK](https://www.pdok.nl)
   (open data, CC BY 4.0). De eindpost downloadt die eenmalig voor de eigen gemeente; de naamsvermelding
   staat op de kaart.

@@ -122,6 +122,7 @@ fi
 # ---------------------------------------------------------------------------
 stap "Noodnet-programma's naar $DOEL"
 cp "$BRON"/gemeenschappelijk/*.py "$BRON"/gemeenschappelijk/*.sh "$DOEL"/
+cp "$BRON"/gemeenschappelijk/setprofielen-meegeleverd.json "$DOEL"/      # setprofielen zonder internet (Zoek mijn set)
 mkdir -p "$DOEL/leaflet" && cp "$BRON"/gemeenschappelijk/leaflet/* "$DOEL/leaflet/"   # kaart (tabblad Posities)
 cp "$BRON/$ROL"/*.py "$DOEL"/
 cp "$BRON/$ROL"/*.sh "$DOEL"/ 2>/dev/null || true
