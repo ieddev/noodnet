@@ -161,6 +161,9 @@ via de hotspot.
 | H28 | SP, EP | Testuitzending na *Gebruiken* | Uitslag staat bij stap 3 (niet bovenaan); stap 3 licht op | ☐ |
 | H29 | SP, EP | Op een paar tabbladen een knop in een blok onderaan (bijv. Radio → RNodes opslaan, Setprofielen → Lijst nu bijwerken, Status → Controleren) | De groene/rode melding staat in dát blok, onder de kop; de pagina springt ernaartoe; een ingeklapt blok gaat open | ☐ |
 | H30 | SP, EP | Met CAT en internet: testuitzending → stap **4 Werkte het?** → *Wat er verstuurd wordt* openen, dan **Ja, het werkt: anoniem delen** | Geen roepnaam of serienummer in de tekst; groene melding *Dank je…* in het blok; daarna *Al gedeeld op …*; blok *Werkt je set?* verdwijnt na een minuut | ☐ |
+| H31 | SP, EP | Baofeng of GM340 met DigiRig: **Zoek mijn set** | Voorstel *DigiRig (set zonder CAT)* met PTT via RTS en de C-Media-geluidskaart; geen CAT-proeven op de DigiRig; *Welke set hangt eraan?* met Baofeng UV-5R / Motorola GM-340 onder *Met werkende instellingen* | ☐ |
+| H32 | SP, EP | H31: set kiezen → **Gebruiken** | Bij *Frequentie*: *Set: … via DigiRig, TXDELAY … ms* en de menu-instellingen; testuitzending werkt | ☐ |
+| H33 | SP, EP | Set zonder CAT: **Werkte het?** → **Ja, het werkt: anoniem delen** (eerst een set die niet in de lijst staat intypen) | *Wat er verstuurd wordt* toont aansluiting en set_naam; groene melding; op ied.nl een nieuwe set zonder merk (beheerder geeft hem een merk) | ☐ |
 
 ## Notities
 

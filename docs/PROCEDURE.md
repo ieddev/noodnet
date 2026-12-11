@@ -360,11 +360,19 @@ set de nieuwste lijst op (een paar seconden; lukt het niet, dan gaat hij door me
 Daarbij gaat alleen een willekeurig installatienummer mee voor een anonieme telling: geen roepnaam en
 niets over de set. Uitzetten of de lijst nu bijwerken: onder Zoek mijn set, *Setprofielen*.
 
-**Delen (net als AX25Chat).** Werkt een set met CAT, dan vraagt Noodnet of je de instellingen anoniem wilt
+**Set zonder CAT (DigiRig, Baofeng, GM340).** Zoek mijn set herkent een **DigiRig** (de CP2102-poort met de
+C-Media-geluidskaart ernaast) en stelt *PTT via RTS* met die geluidskaart voor. Kies bij **Welke set hangt
+eraan?** je set uit de lijst, of typ de naam als hij er niet bij staat. Staat je set in de lijst *Met werkende
+instellingen*, dan neemt Noodnet die over (bijv. TXDELAY) en zie je de menu-instellingen van de set bovenaan bij
+*Frequentie*. Met een losse USB-geluidskaart (VOX) of een eigen PTT-kabel: *Handmatig instellen*, RTS/DTR,
+en daar ook *Welke set hangt eraan?*.
+
+**Delen (net als AX25Chat).** Werkt je set (met CAT, of met een DigiRig, geluidskaart of PTT-kabel), dan vraagt Noodnet of je de instellingen anoniem wilt
 delen: na een geslaagde testuitzending bij stap **4 Werkte het?**, en in het blok *Werkt je set? Help
 anderen* onder de huidige set. Er gaat pas iets weg als je op **Ja, het werkt: anoniem delen** of **Nee, het
 werkt niet: anoniem delen** tikt (daarvoor is internet nodig). Onder *Wat er verstuurd wordt* zie je precies
-wat er meegaat: Hamlib-model, CAT-snelheid, handshake, mode, de naam van de geluidskaart, de USB-chip (zonder
+wat er meegaat: Hamlib-model, CAT-snelheid, handshake, mode (of bij een set zonder CAT: de aansluiting, TXDELAY en
+de naam van de set die je koos), de naam van de geluidskaart, de USB-chip (zonder
 serienummer), versie en Hamlib-versie, en het installatienummer. Nooit je roepnaam. Niet meer vragen: vinkje
 *Vragen of ik werkende instellingen wil delen* uit onder *Setprofielen*.
 

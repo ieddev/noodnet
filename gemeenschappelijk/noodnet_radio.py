@@ -131,6 +131,135 @@ def _poortletter(naam):
     return ""
 
 
+# ---------------------------------------------------------------------------
+# Sets zonder CAT: DigiRig herkennen, en welke set eraan hangt (voor de setprofielen)
+# ---------------------------------------------------------------------------
+
+CMEDIA = ("c-media", "cm108", "cm119", "usb audio device", "usb pnp sound")
+
+
+def _kaart_nummer(kaart):
+    """'Device' -> 2 (nummer in /proc/asound/cards), of None."""
+    try:
+        for regel in open(ASOUND_CARDS, encoding="utf-8"):
+            m = re.match(r"^\s*(\d+)\s+\[(\S+)\s*\]", regel)
+            if m and m.group(2) == kaart:
+                return int(m.group(1))
+    except OSError:
+        pass
+    return None
+
+
+def _hub(sysfs_pad):
+    """Het USB-hubje waar dit apparaat aan hangt ('1-1.3' voor '1-1.3.2'), of ''."""
+    app = sp._usb_apparaat(sysfs_pad)
+    return app.rsplit(".", 1)[0] if "." in app else ""
+
+
+def is_digirig(pad, kaart):
+    """Is deze seriële poort (met deze geluidskaart) een DigiRig? Een Silicon Labs CP210x-chip (geen Icom, geen Yaesu
+    CP2105) en een C-Media-geluidskaart, en als de USB-plek bekend is: allebei aan hetzelfde hubje (in de DigiRig)."""
+    n = os.path.basename(pad).lower()
+    if not pad or "cp2105" in n or "icom" in n or re.search(r"i[cd]-?\d{3,4}", n):
+        return False
+    if not ("cp210" in n or "silicon_labs" in n):
+        return False
+    beschrijving = dict(geluidskaarten()).get(kaart, "")
+    if not any(c in (beschrijving + " " + (kaart or "")).lower() for c in CMEDIA):
+        return False
+    try:
+        h1 = _hub(os.path.join(sp.SYS, "class", "tty", os.path.basename(os.path.realpath(pad)), "device"))
+        nr = _kaart_nummer(kaart)
+        h2 = _hub(os.path.join(sp.SYS, "class", "sound", f"card{nr}", "device")) if nr is not None else ""
+    except OSError:
+        h1 = h2 = ""
+    return not (h1 and h2) or h1 == h2
+
+
+def digirigs(overslaan=()):
+    """[(poort, geluidskaart)] van de DigiRigs die er aan hangen (RNode-poorten en 'overslaan' niet)."""
+    uit = []
+    for pad, _ in seriele_poorten():
+        if pad in overslaan:
+            continue
+        kaart = next((k for k, _ in geluidskaarten() if is_digirig(pad, k)), "")
+        if kaart:
+            uit.append((pad, kaart))
+    return uit
+
+
+def aansluiting(r):
+    """Hoe een set zonder CAT aangesloten is: 'digirig', 'geluidskaart' (VOX) of 'anders' (PTT-kabel op RTS/DTR).
+    '' bij CAT, of bij RTS op een Icom/Yaesu-poort (die sets hebben CAT; hun profiel hoort bij Zoek mijn set)."""
+    if r.get("ptt_methode") not in ("RTS", "DTR"):
+        return ""
+    if not r.get("ptt_poort"):
+        return "geluidskaart" if r.get("geluidskaart") else ""
+    n = os.path.basename(r["ptt_poort"]).lower()
+    if "cp2105" in n or "icom" in n or re.search(r"i[cd]-?\d{3,4}", n):
+        return ""
+    if r.get("aansluiting") in ("digirig", "anders"):
+        return r["aansluiting"]
+    return "digirig" if is_digirig(r["ptt_poort"], r.get("geluidskaart")) else "anders"
+
+
+def html_welke_set(aansl, set_type="", bekend=True):
+    """'Welke set hangt eraan?' bij een set zonder CAT: keuzelijst uit de setprofielen plus vrij invullen. Met
+    bekend=True ook de sets waarvan iemand al werkende instellingen met deze aansluiting deelde, met hun tips."""
+    try:
+        sets = sp.sets_keuze() if sp.aan() else []
+        prof = sp.zonder_cat(aansl) if sp.aan() and aansl in sp.AANSLUITINGEN else []
+    except Exception:
+        sets, prof = [], []
+    met = sorted({sp.setnaam(x) for _, x in prof}, key=str.lower)
+    gekozen = (set_type or "").lower()
+    optie = lambda n: f"<option value='{e(n)}'{' selected' if n.lower() == gekozen else ''}>{e(n)}</option>"
+    opties = "<option value=''>weet ik niet / staat er niet bij</option>"
+    if met:
+        opties += ("<optgroup label='Met werkende instellingen'>" + "".join(optie(n) for n in met) +
+                   "</optgroup><optgroup label='Andere sets'>" + "".join(optie(n) for n in sets if n not in met) +
+                   "</optgroup>")
+    else:
+        opties += "".join(optie(n) for n in sets)
+    getypt = "" if any(n.lower() == gekozen for n in sets) else (set_type or "")
+    uitleg = ""
+    if bekend and prof:
+        rijen = ""
+        for p, x in prof:
+            tips = "".join(f"<li>{e(t.strip())}</li>" for t in (x.get("tips") or "").splitlines() if t.strip())
+            rijen += (f"<li><b>{e(sp.setnaam(x))}</b>: PTT {e(p.get('ptt_methode', ''))}, TXDELAY "
+                      f"{int(p.get('txdelay_ms') or 300)} ms{f'<ul>{tips}</ul>' if tips else ''}</li>")
+        uitleg = (f"<details><summary>Sets met een {e(sp.AANSLUITINGEN[aansl])} die bij anderen werken "
+                  f"({len(prof)})</summary><ul class='uitleg'>{rijen}</ul></details>")
+    via = sp.AANSLUITINGEN.get(aansl, "interface (DigiRig, geluidskaart of PTT-kabel)")
+    return (f"<label>Welke set hangt eraan? <small>Noodnet ziet alleen de {e(via)}, niet de set. Kies je set, dan neemt "
+            f"Noodnet werkende instellingen van anderen over (als die er zijn) en kun je jouw instellingen delen.</small></label>"
+            f"<select name='set_kies'>{opties}</select>"
+            f"<label>Of typ de naam <small>als hij er niet bij staat, bijv. 'Baofeng UV-82'</small></label>"
+            f"<input type='text' name='set_type' value='{e(getypt)}' maxlength='60'>{uitleg}")
+
+
+def lees_welke_set(f, r):
+    """De gekozen of getypte set in r['set_type'] zetten, en het setprofiel (TXDELAY) overnemen. Geeft het profiel of None."""
+    if "set_type" in f or "set_kies" in f:      # zonder deze velden (ander formulier): de bewaarde set houden
+        naam = (f.get("set_type") or "").strip() or (f.get("set_kies") or "").strip()
+        r["set_type"] = re.sub(r"\s+", " ", naam).strip()[:60]
+    r.setdefault("set_type", "")
+    aansl = aansluiting(r)
+    p = None
+    if r["set_type"] and aansl and sp.aan():
+        try:
+            p = sp.profiel_zonder_cat(r["set_type"], aansl)
+        except Exception:
+            p = None
+    if p:
+        try:
+            r["txdelay_ms"] = max(50, min(1000, int(p.get("txdelay_ms") or 300)))
+        except (TypeError, ValueError):
+            pass
+    return p
+
+
 def raad_aan(kaarten, poorten):
     """Eerste voorstel: USB-geluidskaart en (bij Yaesu SCU-17 / Icom) de standaardpoort voor PTT."""
     # Op een pc nooit vanzelf de ingebouwde geluidskaart (microfoon/luidspreker van de laptop) kiezen
@@ -159,6 +288,10 @@ def maak_direwolf(roepnaam, r):
         ptt = "# PTT via CAT: rigctld (dienst noodnet-rigctld)\nPTT RIG 2 localhost:4532"
     elif r.get("ptt_poort") and r.get("ptt_methode") in ("RTS", "DTR"):
         ptt = f"PTT {r['ptt_poort']} {r['ptt_methode']}"
+    try:
+        txdelay = max(5, min(100, round(int(r.get("txdelay_ms") or 300) / 10)))     # in stappen van 10 ms
+    except (TypeError, ValueError):
+        txdelay = 30
     tekst = f"""# Gemaakt door de Noodnet-beheerpagina ({time.strftime('%Y-%m-%d %H:%M')}).
 # Wijzig via de beheerpagina (tabblad Radio); met de hand wijzigen wordt overschreven.
 ADEVICE plughw:CARD={kaart},DEV=0
@@ -167,7 +300,7 @@ CHANNEL 0
 MYCALL {roepnaam or 'N0CALL'}
 MODEM 1200
 {ptt or '# geen PTT ingesteld (VOX van de set)'}
-TXDELAY 30
+TXDELAY {txdelay}
 TXTAIL 10
 DWAIT 0
 SLOTTIME 10
@@ -573,8 +706,15 @@ def html_set(rol, verborgen, r):
     doel = rig.doelfrequentie()
     waar = "tabblad Netwerk" if rol == "steunpunt" else "tabblad Instellingen"
     if not rig.cat_actief(r):
+        aansl = aansluiting(r)
+        welke = ""
+        if r.get("set_type") and aansl:
+            tips = "".join(f"<li>{e(t.strip())}</li>" for t in sp.tips_voor_naam(r["set_type"]).splitlines() if t.strip())
+            welke = (f"<p class='uitleg'>Set: <b>{e(r['set_type'])}</b> via {e(sp.AANSLUITINGEN.get(aansl, aansl))}"
+                     f"{', TXDELAY ' + str(int(r.get('txdelay_ms') or 300)) + ' ms' if r.get('txdelay_ms') else ''}.</p>"
+                     + (f"<details><summary>Instellingen op de set</summary><ul class='uitleg'>{tips}</ul></details>" if tips else ""))
         return (f"<section><h2>Frequentie</h2><div class='melding let' style='font-size:18px'>Zet je set op "
-                f"<b>{rig.mhz(doel)}</b>, FM (datamode als je set dat heeft).</div><p class='uitleg'>De frequentie van de "
+                f"<b>{rig.mhz(doel)}</b>, FM (datamode als je set dat heeft).</div>{welke}<p class='uitleg'>De frequentie van de "
                 f"gemeente staat op het {waar}. Met CAT (hieronder) zet de Pi de set zelf goed.</p></section>")
     st = rig.status()
     if "fout" in st:
@@ -655,7 +795,9 @@ WERKTE_NIET = [
 def melding_nu(r=None):
     """De melding voor de setprofielen met de huidige instellingen. Geeft (melding of None, reden)."""
     r = r or instellingen()
-    return sp.melding(r, sp.usb_kenmerk(r.get("cat_poort") or ""), rig.hamlib_versie())
+    aansl = aansluiting(r)
+    poort = r.get("cat_poort") if rig.cat_actief(r) else (r.get("ptt_poort") if aansl == "digirig" else "")
+    return sp.melding(r, sp.usb_kenmerk(poort or ""), rig.hamlib_versie(), aansl)
 
 
 def html_delen(verborgen, r, plek="test"):
@@ -670,7 +812,12 @@ def html_delen(verborgen, r, plek="test"):
     al = (f"<p class='uitleg'>Al gedeeld op {time.strftime('%d-%m-%Y', time.localtime(eerder.get('tijd') or 0))} "
           f"als '{e(eerder.get('uitkomst', ''))}'. Nog eens delen vervangt die melding.</p>") if eerder else ""
     toon = json.dumps(m, ensure_ascii=False, indent=1)
-    return f"""<form method="post" action="/setprofiel_delen" style="margin:10px 0 0">{verborgen}
+    welke = ""
+    if m["profiel"].get("aansluiting"):
+        welke = f"<div style='margin-bottom:8px'>{html_welke_set(m['profiel']['aansluiting'], r.get('set_type'), bekend=False)}</div>"
+        if not m.get("set_naam"):
+            toon += "\n(set_naam: de set die je hierboven kiest of intypt)"
+    return f"""<form method="post" action="/setprofiel_delen" style="margin:10px 0 0">{verborgen}{welke}
 <input type="hidden" name="plek" value="{e(plek)}">
 <p class="uitleg">Deel je antwoord met de setprofielen op ied.nl (dezelfde lijst als AX25Chat), zodat Zoek mijn set deze set
 bij anderen meteen goed instelt. <b>Anoniem:</b> geen roepnaam, geen computernaam, geen serienummer. Er gaat alleen mee wat je
@@ -709,7 +856,13 @@ def html_deelvraag(verborgen, r):
 
 def verwerk_delen(f):
     """Knop Ja/Nee bij het delen. Geeft (gelukt, tekst)."""
-    m, reden = melding_nu(instellingen())
+    r = instellingen()
+    if aansluiting(r):                      # set zonder CAT: welke set het is, onthouden voor de volgende keer
+        lees_welke_set(f, r)
+        if not r["set_type"]:
+            return False, "Kies eerst welke set er aan de DigiRig, geluidskaart of PTT-kabel hangt (of typ de naam)."
+        schrijf(RADIO_FILE, r)
+    m, reden = melding_nu(r)
     if not m:
         return False, reden
     return sp.stuur(m, f.get("uitkomst", ""))
@@ -718,7 +871,8 @@ def verwerk_delen(f):
 def html_zoek(verborgen, zoekuitslag=""):
     return f"""<section id="zoek"><h2>1 Zoek mijn set</h2><form method="post" action="/set_zoek" style="margin:0">{verborgen}
 <p class="uitleg">{'Deze computer' if PC else 'De Pi'} probeert de bekende sets op de USB-poorten (niet de RNodes, en niet de
-PTT-poort van een SCU-17), eerst met de instellingen uit de setprofielen. Zet de set aan. Dit duurt tot anderhalve minuut;
+PTT-poort van een SCU-17), eerst met de instellingen uit de setprofielen. Een DigiRig (set zonder CAT, bijv. Baofeng
+of GM340) wordt herkend; dan kies je welke set eraan hangt. Zet de set aan. Dit duurt tot anderhalve minuut;
 Direwolf is zolang even uit.</p>
 <div class="melding let">Zet vóór het zoeken <b>PTT via RTS/DTR in de set uit</b> (IC-9700: <i>USB SEND</i> = OFF), en zorg dat er een
 goede antenne of dummyload op de set zit. Anders kan de set kort gaan zenden als een poort wordt geopend. Welke
@@ -786,6 +940,7 @@ Na opslaan worden Direwolf (en bij CAT rigctld) opnieuw gestart.</p>
 <p class="uitleg" style="margin-top:8px">De Pi zet de set op de frequentie van de gemeente in de <b>datamode</b> (FM-D/PKT): dan komt het
 geluid van USB. PTT gaat via CAT. Icom: CI-V-adres op standaard laten.</p></div>
 <div id="rts_deel"><label>PTT-poort</label><select name="ptt_poort">{poort_opties}</select>
+{html_welke_set(aansluiting(r) or "digirig", r.get("set_type"))}
 <p class="uitleg" style="margin-top:8px">FT-818 met SCU-17: poort B met RTS. Digirig: de CP2102N-poort met RTS. IC-9700: in de set <i>MENU &gt; SET &gt; Connectors &gt; USB SEND</i> op
 <b>USB (A) RTS</b> zetten en hier poort A met RTS kiezen.</p></div>
 <div class="balk"><button type="submit">Opslaan en herstarten</button></div></section></details>"""
@@ -807,8 +962,9 @@ def verwerk_zoek(rol, roepnaam, herstart, verborgen):
     if sp.aan():
         sp.bijwerken(timeout=4)          # geen internet: binnen een paar seconden door met de bewaarde lijst
     spm, data = rig._setprofielen()
-    poorten = [(p, l) for p, l in seriele_poorten() if p not in bezet and rig.zoek_rondes(p, spm, data)]
-    if not poorten:
+    dr = digirigs(bezet)                     # set zonder CAT: geen CAT proberen op de DigiRig
+    poorten = [(p, l) for p, l in seriele_poorten() if p not in bezet and p not in dict(dr) and rig.zoek_rondes(p, spm, data)]
+    if not poorten and not dr:
         return "<div class='melding fout'>Geen USB-poorten gevonden om te proberen (de RNodes worden overgeslagen).</div>"
     # poorten vrijmaken: rigctld laten wachten en Direwolf zonder PTT starten
     tijdelijk = dict(r, ptt_methode="RTS", ptt_poort="")
@@ -819,14 +975,14 @@ def verwerk_zoek(rol, roepnaam, herstart, verborgen):
     herstart("direwolf")
     time.sleep(2)
     try:
-        gevonden, meld = rig.zoek(poorten)
+        gevonden, meld = rig.zoek(poorten) if poorten else ([], [])
     finally:
         if os.path.exists(rig.ENV_FILE + ".zoek"):
             os.replace(rig.ENV_FILE + ".zoek", rig.ENV_FILE)
         maak_direwolf(roepnaam, r)
         herstart("noodnet-rigctld")
         herstart("direwolf")
-    if not gevonden:
+    if not gevonden and not dr:
         return ("<div class='melding fout'>Geen bekende set gevonden. Staat de set aan en is de USB-kabel aangesloten? "
                 "Bij een Icom: staat <i>CI-V USB Port</i> op 'Unlink from [REMOTE]' en CI-V-adres op standaard? "
                 "Een set zonder CAT (Digirig, Baofeng, GM340)? Gebruik dan <a href='#handmatig'>Handmatig instellen</a> met RTS.</div>"
@@ -861,13 +1017,36 @@ def verwerk_zoek(rol, roepnaam, herstart, verborgen):
                     f"<p class='mono'>{e(' · '.join(details))}</p>"
                     f"<form method='post' action='/set_kies' style='margin:0'>{verborgen}{velden}"
                     f"<div class='balk'><button type='submit'>2 Gebruiken</button></div></form></div>")
-    return ("<div class='melding ok'>Gevonden. Tik op <b>Gebruiken</b>: CAT wordt ingesteld en de set gaat naar de "
-            "frequentie van de gemeente.</div>" + "".join(f"<div class='melding let'>{e(m)}</div>" for m in meld) + blokken)
+    for pad, dkaart in dr:
+        velden = "".join(f"<input type='hidden' name='{k}' value='{e(str(v))}'>" for k, v in
+                         (("ptt_methode", "RTS"), ("ptt_poort", pad), ("geluidskaart", dkaart), ("aansluiting", "digirig")))
+        blokken += (f"<div class='voorstel'><h3>DigiRig (set zonder CAT)</h3><p class='uitleg'>Gevonden op "
+                    f"{e(labels.get(pad, os.path.basename(pad)))} met geluidskaart {e(dkaart)}. PTT via RTS; zet de set zelf op "
+                    f"<b>{rig.mhz(rig.doelfrequentie())}</b> FM. Zet VOX en de roger-piep op de set uit.</p>"
+                    f"<form method='post' action='/set_kies' style='margin:0'>{verborgen}{velden}"
+                    f"{html_welke_set('digirig', r.get('set_type') if aansluiting(r) == 'digirig' else '')}"
+                    f"<div class='balk'><button type='submit'>2 Gebruiken</button></div></form></div>")
+    kop = ("Gevonden. Tik op <b>Gebruiken</b>: CAT wordt ingesteld en de set gaat naar de frequentie van de gemeente."
+           if gevonden else "Een DigiRig gevonden. Kies welke set eraan hangt en tik op <b>Gebruiken</b>.")
+    return (f"<div class='melding ok'>{kop}</div>" + "".join(f"<div class='melding let'>{e(m)}</div>" for m in meld) + blokken)
 
 
 def kies_set(rol, f, roepnaam, net=None):
     """Knop 'Gebruiken' na Zoek mijn set: CAT met dit model/poort/snelheid opslaan. Geeft (fouten, herstart)."""
     r = instellingen()
+    if f.get("ptt_methode") == "RTS":            # DigiRig (set zonder CAT)
+        poort, kaart = f.get("ptt_poort", ""), f.get("geluidskaart", "")
+        if poort not in [p for p, _ in seriele_poorten()] or kaart not in [k for k, _ in geluidskaarten()]:
+            return ["Deze DigiRig is niet (meer) gevonden; zoek opnieuw."], []
+        if poort in (r.get("rnode_433"), r.get("rnode_868")):
+            return ["Deze poort is een RNode."], []
+        r.update({"ptt_methode": "RTS", "ptt_poort": poort, "geluidskaart": kaart, "aansluiting": "digirig",
+                  "_opgeslagen": True})
+        lees_welke_set(f, r)
+        schrijf(RADIO_FILE, r)
+        rig.schrijf_env(r)
+        maak_direwolf(roepnaam, r)
+        return [], ["noodnet-rigctld", "direwolf"]
     try:
         model, baud = int(f.get("cat_model") or 0), int(f.get("cat_baud") or 0)
     except ValueError:
@@ -878,6 +1057,7 @@ def kies_set(rol, f, roepnaam, net=None):
     if poort in (r.get("rnode_433"), r.get("rnode_868")):
         return ["Deze poort is een RNode."], []
     r.update({"ptt_methode": "CAT", "cat_model": model, "cat_poort": poort, "cat_baud": baud, "ptt_poort": "",
+              "aansluiting": "", "set_type": "",
               "cat_handshake": "geen" if f.get("cat_handshake") == "geen" else "",
               "cat_mode": "FM" if f.get("cat_mode") == "FM" else "", "_opgeslagen": True})
     if not r.get("geluidskaart") and f.get("geluidskaart") in [k for k, _ in geluidskaarten()]:
@@ -929,6 +1109,11 @@ def verwerk_radio(rol, f, roepnaam, net=None):
             r["cat_baud"] = next((b[0] for m, _, _, b in rig.MODELLEN if m == r.get("cat_model")), 19200)
         r["cat_handshake"] = "geen" if f.get("cat_handshake") == "geen" else ""
         r["ptt_poort"] = ""
+        r["aansluiting"], r["set_type"] = "", ""
+    else:
+        r["aansluiting"] = ""                 # opnieuw bepalen (DigiRig of PTT-kabel)
+        r["aansluiting"] = aansluiting(r)
+        lees_welke_set(f, r)
     herstart = ["noodnet-rigctld", "direwolf"]
     rnode_fouten = []
     if rol == "steunpunt":

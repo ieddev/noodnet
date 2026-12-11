@@ -327,6 +327,54 @@ def vul_rig(rig, data=None):
             rig.MODEL_NAAM[model] = f"{s.get('merk', '')} {s.get('model', '')}".strip()
 
 
+# ---------------------------------------------------------------------------
+# Sets zonder CAT (DigiRig, losse geluidskaart, PTT-kabel): Noodnet weet niet welke set eraan hangt, de gebruiker zegt het
+# ---------------------------------------------------------------------------
+
+AANSLUITINGEN = {"digirig": "DigiRig", "geluidskaart": "USB-geluidskaart (VOX)", "anders": "PTT-kabel (RTS/DTR)"}
+
+
+def setnaam(s):
+    return f"{s.get('merk', '')} {s.get('model', '')}".strip()
+
+
+def sets_keuze(data=None):
+    """['Merk Model'] voor de keuzelijst 'Welke set hangt eraan?': alle sets met een merk en 2 m (niet alleen HF).
+    Op naam, niet op nummer: de meegeleverde lijst kan andere nummers hebben dan ied.nl."""
+    data = data or lijst()[0]
+    return sorted({setnaam(s) for s in data.get("sets", []) if s.get("merk") and not s.get("alleen_hf")}, key=str.lower)
+
+
+def _zelfde_set(naam, s):
+    n = re.sub(r"\s+", " ", (naam or "")).strip().lower()
+    return bool(n) and n in (setnaam(s).lower(), str(s.get("model") or "").lower())
+
+
+def zonder_cat(aansluiting, data=None, eigen=None):
+    """[(profiel, set)] van sets zonder CAT voor deze aansluiting (bevestigd/goedgekeurd, eigen platform), beste eerst."""
+    data = data or lijst()[0]
+    eigen = eigen or platform()
+    uit = []
+    for s in data.get("sets", []):
+        for p in s.get("profielen", []):
+            if int(p.get("cat_model") or 0) == 0 and p.get("aansluiting") == aansluiting \
+                    and p.get("status") in ZICHTBAAR and p.get("platform") in _platforms(eigen):
+                uit.append((p, s))
+    uit.sort(key=lambda x: (-_score(x[0], eigen), setnaam(x[1]).lower()))
+    return uit
+
+
+def profiel_zonder_cat(naam, aansluiting, data=None):
+    """Het beste profiel voor de set met deze naam ('Baofeng UV-5R' of 'UV-5R') en deze aansluiting, of None."""
+    return next((p for p, s in zonder_cat(aansluiting, data) if _zelfde_set(naam, s)), None)
+
+
+def tips_voor_naam(naam, data=None):
+    """De tips (menu-instellingen) van de set met deze naam, of ''."""
+    data = data or lijst()[0]
+    return next((s.get("tips") or "" for s in data.get("sets", []) if _zelfde_set(naam, s)), "")
+
+
 def omschrijving():
     """Eén regel voor de pagina: welke lijst, hoe oud."""
     if not aan():
@@ -341,7 +389,7 @@ def omschrijving():
 
 
 # ---------------------------------------------------------------------------
-# Delen: na een test, alleen met toestemming (overgenomen uit AX25Chat; Noodnet deelt alleen sets met CAT)
+# Delen: na een test, alleen met toestemming (overgenomen uit AX25Chat)
 # ---------------------------------------------------------------------------
 
 def schoon_usb(kenmerk):
@@ -351,11 +399,27 @@ def schoon_usb(kenmerk):
     return re.sub(r"\s+", " ", k).strip()[:200]
 
 
-def melding(r, usb_kenmerk="", hamlib=""):
+def melding(r, usb_kenmerk="", hamlib="", aansluiting=""):
     """Wat er naar ied.nl zou gaan voor de instellingen r (radio_instellingen.json). Geeft (melding of None, reden).
-    De uitkomst ('werkt'/'mislukt') vult stuur() in."""
+    De uitkomst ('werkt'/'mislukt') vult stuur() in. Een set zonder CAT (aansluiting digirig/geluidskaart/anders)
+    gaat mee met de naam van de set die de gebruiker koos of intypte (r['set_type'])."""
+    if aansluiting in AANSLUITINGEN and r.get("ptt_methode") != "CAT":
+        set_type = re.sub(r"\s+", " ", str(r.get("set_type") or "")).strip()[:60]
+        try:
+            tx = max(0, min(2000, int(r.get("txdelay_ms") or 300)))
+        except (TypeError, ValueError):
+            tx = 300
+        m = {"installatie": installatie(), "programma": "Noodnet", "versie": versie(), "platform": platform(),
+             "hamlib": hamlib or "", "usb": schoon_usb(usb_kenmerk) if aansluiting == "digirig" else "", "yaesu_id": "",
+             "profiel": {"cat_model": 0, "cat_baud": 0, "cat_handshake": "", "aansluiting": aansluiting,
+                         "ptt_methode": "VOX" if aansluiting == "geluidskaart" else (r.get("ptt_methode") or "RTS"),
+                         "ptt_letter": "", "cat_mode": "", "modem": "1200", "txdelay_ms": tx,
+                         "geluid": re.sub(r"\s+", " ", str(r.get("geluidskaart") or ""))[:60]}}
+        if set_type:
+            m["set_naam"] = set_type          # de server zoekt de set op merk + model of alleen model
+        return m, ""
     if not (r.get("ptt_methode") == "CAT" and r.get("cat_model") and r.get("cat_poort")):
-        return None, "Delen kan alleen bij een set met CAT (gevonden met Zoek mijn set of handmatig ingesteld)."
+        return None, "Delen kan bij een set met CAT, of met een DigiRig, losse geluidskaart of PTT-kabel."
     try:
         model, baud = int(r.get("cat_model") or 0), int(r.get("cat_baud") or 0)
     except (TypeError, ValueError):
@@ -375,13 +439,14 @@ def melding(r, usb_kenmerk="", hamlib=""):
     }, ""
 
 
-VAST = ("cat_model", "cat_baud", "cat_handshake", "ptt_methode", "ptt_letter", "cat_mode", "modem")
+VAST = ("cat_model", "cat_baud", "cat_handshake", "aansluiting", "ptt_methode", "ptt_letter", "cat_mode", "modem")
 
 
 def _sleutel(m):
     """Waaraan Noodnet herkent dat deze instellingen al gedeeld zijn (alleen wat vast ligt)."""
     p = m.get("profiel", {}) if isinstance(m, dict) else {}
-    return "v2|" + json.dumps({k: p.get(k) or "" for k in VAST}, sort_keys=True)
+    return "v2|" + json.dumps({k: p.get(k) or "" for k in VAST}, sort_keys=True) + \
+        (f"|{m['set_naam'].lower()}" if m.get("set_naam") else "")
 
 
 def gedeeld(m):
@@ -398,6 +463,8 @@ def stuur(m, uitkomst, timeout=8):
         return False, "Delen staat uit (Radio → Zoek mijn set → Setprofielen)."
     if uitkomst not in ("werkt", "mislukt"):
         return False, "Ongeldige keuze."
+    if m.get("profiel", {}).get("cat_model") == 0 and not m.get("set_naam"):
+        return False, "Zeg eerst welke set er aan de DigiRig, geluidskaart of PTT-kabel hangt."
     body = dict(m, uitkomst=uitkomst)
     kop = {"User-Agent": AGENT, "Accept": "application/json", "Content-Type": "application/json", **koppen()}
     try:
