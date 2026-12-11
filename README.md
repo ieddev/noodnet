@@ -117,7 +117,7 @@ officiële pakketten, ongewijzigd, zoals de makers ze verspreiden:
   (meegeleverd in `gemeenschappelijk/leaflet/`, met de licentietekst).
 - [Setprofielen](https://github.com/ieddev/setprofielen) (EUPL-1.2): de gedeelde lijst met werkende
   instellingen per transceiver, dezelfde als in AX25Chat. *Zoek mijn set* probeert die eerst en toont de
-  menu-instellingen van de set. Een momentopname zit in `gemeenschappelijk/setprofielen-meegeleverd.json`
+  menu-instellingen van de set; een werkende set met CAT kun je (na een klik, anoniem) delen. Een momentopname zit in `gemeenschappelijk/setprofielen-meegeleverd.json`
   (werkt zonder internet).
 - De offline kaart is de **BRT-Achtergrondkaart** van het Kadaster, via [PDOK](https://www.pdok.nl)
   (open data, CC BY 4.0). De eindpost downloadt die eenmalig voor de eigen gemeente; de naamsvermelding

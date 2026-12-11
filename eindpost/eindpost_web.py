@@ -604,8 +604,9 @@ class Handler(BaseHTTPRequestHandler):
                 sys.stderr.write(uit + "\n")
             return self._stuur(uit or "ok", soort="text/plain; charset=utf-8")
         if pad == "radiotest":
-            return self._stuur(pagina("radio", radio.html_radio("eindpost", verborgen(), stap="test",
-                                                                test=radio.verwerk_test(inst.get("roepnaam"), f)), inst))
+            uitslag = radio.verwerk_test(inst.get("roepnaam"), f)
+            return self._stuur(pagina("radio", radio.html_radio("eindpost", verborgen(), test=uitslag,
+                                                                stap="werkte" if radio.DELEN_PLEK in uitslag else "test"), inst))
         if pad == "set_nu":
             meld = radio.rig.zet_set(radio.instellingen())
             radio.rig.log("Set ingesteld via de beheerpagina" + (": " + "; ".join(meld) if meld else ""))
@@ -614,6 +615,9 @@ class Handler(BaseHTTPRequestHandler):
         if pad == "set_zoek":
             uitslag = radio.verwerk_zoek("eindpost", inst.get("roepnaam"), herstart, verborgen())
             return self._stuur(pagina("radio", radio.html_radio("eindpost", verborgen(), zoekuitslag=uitslag, stap="gebruik"), inst))
+        if pad == "setprofiel_delen":
+            gelukt, tekst = radio.verwerk_delen(f)
+            return self._terug("/radio", ("ok:" if gelukt else "fout:") + tekst)
         if pad == "setprofielen":
             gelukt, tekst = radio.verwerk_setprofielen(f)
             return self._terug("/radio", ("ok:" if gelukt else "fout:") + tekst)

@@ -498,6 +498,8 @@ def advies_niveau(niveau):
 
 def html_testuitzending(verborgen, r=None, uitslag=""):
     r = r or instellingen()
+    if DELEN_PLEK in uitslag:
+        uitslag = uitslag.replace(DELEN_PLEK, html_werkte(verborgen, r))
     m = mixer(r.get("geluidskaart"))
     ptt = "Er is geen PTT-poort gekozen: de set moet dan op VOX staan." if not r.get("ptt_poort") and not rig.cat_actief(r) else ""
 
@@ -542,7 +544,10 @@ def verwerk_test(roepnaam, f):
     fouten += zet_niveaus(r)
     uit = "".join(f'<div class="melding fout">{e(x)}</div>' for x in fouten)
     if f.get("duur") in ("kort", "lang"):
-        uit += html_testuitslag(*testuitzending(roepnaam, lang=f.get("duur") == "lang"))
+        gelukt, regels = testuitzending(roepnaam, lang=f.get("duur") == "lang")
+        uit += html_testuitslag(gelukt, regels)
+        if gelukt:
+            uit += DELEN_PLEK          # html_testuitzending zet hier stap 4 'Werkte het?' (met delen)
     elif not fouten:
         uit += '<div class="melding ok">Niveaus opgeslagen en ingesteld.</div>'
     return uit
@@ -593,18 +598,19 @@ def html_set(rol, verborgen, r):
 {('<details style="margin-top:10px"><summary>Laatste acties</summary><table>' + log + '</table></details>') if log else ''}</section>"""
 
 
-STAPPEN = [("zoek", "Zoek mijn set"), ("gebruik", "Gebruiken"), ("test", "Testuitzending")]
+STAPPEN = [("zoek", "Zoek mijn set"), ("gebruik", "Gebruiken"), ("test", "Testuitzending"), ("werkte", "Werkte het?")]
 
 
 def html_stappen(rol, stap=""):
     """De stappen bovenaan het tabblad Radio (zoals het tabblad Set in AX25Chat); de stap waar je bent licht op."""
-    doel = {"zoek": "#zoek", "gebruik": "#zoek", "test": "#test"}
+    doel = {"zoek": "#zoek", "gebruik": "#zoek", "test": "#test", "werkte": "#test"}
     nr = [k for k, _ in STAPPEN].index(stap) if stap in doel else -1
     uit = "".join(f'<a href="{doel[k]}" class="stap {"nu" if i == nr else ("klaar" if i < nr else "")}"><b>{i + 1}</b> {e(naam)}</a>'
                   for i, (k, naam) in enumerate(STAPPEN))
     extra = " Kies daarna onderaan de <a href='#rnodes'>RNodes</a>." if rol == "steunpunt" else ""
-    return (f'<section id="stappen"><h2>Set instellen in 3 stappen</h2><div class="stapbalk">{uit}</div>'
-            f'<p class="uitleg">Zoek de set, tik bij het voorstel op <b>Gebruiken</b> en doe een testuitzending.{extra} '
+    return (f'<section id="stappen"><h2>Set instellen in 4 stappen</h2><div class="stapbalk">{uit}</div>'
+            f'<p class="uitleg">Zoek de set, tik bij het voorstel op <b>Gebruiken</b> en doe een testuitzending. Daarna vraagt '
+            f'Noodnet of het werkte (en of je het anoniem wilt delen).{extra} '
             f'Lukt zoeken niet, gebruik dan <a href="#handmatig">Handmatig instellen</a>.</p></section>')
 
 
@@ -619,6 +625,8 @@ dan haalt Zoek mijn set de nieuwste lijst op. Daarbij gaat alleen een willekeuri
 anonieme telling), geen roepnaam en niets over de set.</p>
 <p class="mono">Lijst: {e(sp.omschrijving())}</p>{f"<p class='uitleg'>{e(laatste)}</p>" if laatste else ""}
 <label><input type="checkbox" name="aan" value="1"{" checked" if sp.aan() else ""} style="width:auto"> Setprofielen gebruiken</label>
+<label><input type="checkbox" name="delen" value="1"{" checked" if sp.delen() else ""} style="width:auto"> Vragen of ik werkende
+instellingen wil delen <small>(anoniem; er gaat pas iets weg als je op Ja of Nee tikt)</small></label>
 <div class="balk"><button type="submit" name="actie" value="opslaan" class="licht">Opslaan</button>
 <button type="submit" name="actie" value="bijwerken" class="licht">Lijst nu bijwerken</button></div></form></details>"""
 
@@ -627,9 +635,84 @@ def verwerk_setprofielen(f):
     """Formulier Setprofielen. Geeft (gelukt, tekst)."""
     if f.get("actie") == "bijwerken":
         return sp.bijwerken(timeout=10)
-    sp.zet_aan(f.get("aan") == "1")
-    return True, ("Setprofielen staan aan." if sp.aan() else
-                  "Setprofielen staan uit: Zoek mijn set gebruikt alleen wat Noodnet zelf kent.")
+    sp.zet_aan(f.get("aan") == "1", f.get("delen") == "1")
+    return True, (("Setprofielen staan aan." if sp.aan() else
+                   "Setprofielen staan uit: Zoek mijn set gebruikt alleen wat Noodnet zelf kent.")
+                  + (" Noodnet vraagt of je werkende instellingen wilt delen (alleen na jouw klik)." if sp.delen()
+                     else " Noodnet vraagt niet meer om te delen."))
+
+
+DELEN_PLEK = "<!--setprofielen-delen-->"
+DEELVRAAG_TONEN = 60          # na het delen blijft het blok nog even staan (met 'Al gedeeld op …')
+WERKTE_NIET = [
+    "Ging de set <b>niet op zenden</b>? Kijk bij <a href='#handmatig'>Handmatig instellen</a> naar de besturing. "
+    "Met CAT: zie bovenaan of de set antwoordt, en bij een Icom <i>USB SEND</i> op OFF. Zonder CAT: klopt de PTT-poort, of staat VOX aan?",
+    "Ging hij wel op zenden, maar klinkt het vervormd of hoor je bijna niets? Zet het <b>zendniveau</b> lager of hoger "
+    "en probeer opnieuw. Met <b>Lang (6 s)</b> kun je het vermogen en de SWR aflezen.",
+]
+
+
+def melding_nu(r=None):
+    """De melding voor de setprofielen met de huidige instellingen. Geeft (melding of None, reden)."""
+    r = r or instellingen()
+    return sp.melding(r, sp.usb_kenmerk(r.get("cat_poort") or ""), rig.hamlib_versie())
+
+
+def html_delen(verborgen, r, plek="test"):
+    """De instellingen anoniem delen (alleen als delen aan staat en de set CAT heeft)."""
+    m, _ = melding_nu(r)
+    if not m:
+        return ""
+    if not sp.delen():
+        return ("<p class='uitleg'>Werkte het? Dan kun je anderen met dezelfde set helpen door deze instellingen anoniem te "
+                "delen. Je hebt dat vragen uitgezet (Zoek mijn set → <a href='#setprofielen'>Setprofielen</a>).</p>")
+    eerder = sp.gedeeld(m)
+    al = (f"<p class='uitleg'>Al gedeeld op {time.strftime('%d-%m-%Y', time.localtime(eerder.get('tijd') or 0))} "
+          f"als '{e(eerder.get('uitkomst', ''))}'. Nog eens delen vervangt die melding.</p>") if eerder else ""
+    toon = json.dumps(m, ensure_ascii=False, indent=1)
+    return f"""<form method="post" action="/setprofiel_delen" style="margin:10px 0 0">{verborgen}
+<input type="hidden" name="plek" value="{e(plek)}">
+<p class="uitleg">Deel je antwoord met de setprofielen op ied.nl (dezelfde lijst als AX25Chat), zodat Zoek mijn set deze set
+bij anderen meteen goed instelt. <b>Anoniem:</b> geen roepnaam, geen computernaam, geen serienummer. Er gaat alleen mee wat je
+onder <i>Wat er verstuurd wordt</i> ziet, en pas als je op een knop tikt. Daarvoor is internet nodig.</p>{al}
+<details><summary>Wat er verstuurd wordt</summary><pre class="mono" style="white-space:pre-wrap">{e(toon)}</pre></details>
+<div class="balk"><button type="submit" name="uitkomst" value="werkt">Ja, het werkt: anoniem delen</button>
+<button type="submit" name="uitkomst" value="mislukt" class="licht">Nee, het werkt niet: anoniem delen</button></div></form>"""
+
+
+def html_werkte(verborgen, r):
+    """Stap 4 na een testuitzending: 'Werkte het?', met tips als het niet werkte en (met toestemming) delen."""
+    tips = "".join(f"<li>{x}</li>" for x in WERKTE_NIET)
+    return (f'<div id="werkte" class="voorstel"><h3>4 Werkte het?</h3><p class="uitleg">Ging de set op <b>zenden</b> '
+            f'(zendlampje) en hoorde je op een tweede ontvanger schoon packet-geluid? Dan is de set klaar.</p>'
+            f'{html_delen(verborgen, r)}<details><summary>Werkte het niet?</summary><ul class="uitleg">{tips}</ul></details></div>')
+
+
+def html_deelvraag(verborgen, r):
+    """Blok onder de huidige set: 'Werkt je set? Deel het anoniem'. Ook zonder testuitzending; weg als het gedeeld is."""
+    if not sp.delen():
+        return ""
+    try:
+        m, _ = melding_nu(r)
+    except Exception:
+        return ""
+    eerder = sp.gedeeld(m) if m else None
+    if not m or eerder and time.time() - (eerder.get("tijd") or 0) > DEELVRAAG_TONEN:
+        return ""
+    return (f"<section id='deelvraag'><h2>Werkt je set? Help anderen: deel het anoniem</h2>"
+            f"<p class='uitleg'>Ging de testuitzending goed, of komen berichten over 2 m aan? Deel dan deze instellingen. "
+            f"Wie dezelfde set heeft, krijgt ze bij Zoek mijn set meteen goed. Werkt het niet, dan helpt <i>Nee</i> ook.</p>"
+            f"{html_delen(verborgen, r, plek='deelvraag')}"
+            f"<p class='uitleg' style='margin-bottom:0'><small>Liever niet? Zet onder <a href='#setprofielen'>Setprofielen</a> "
+            f"het vinkje <i>Vragen of ik werkende instellingen wil delen</i> uit.</small></p></section>")
+
+
+def verwerk_delen(f):
+    """Knop Ja/Nee bij het delen. Geeft (gelukt, tekst)."""
+    m, reden = melding_nu(instellingen())
+    if not m:
+        return False, reden
+    return sp.stuur(m, f.get("uitkomst", ""))
 
 
 def html_zoek(verborgen, zoekuitslag=""):
@@ -706,7 +789,7 @@ geluid van USB. PTT gaat via CAT. Icom: CI-V-adres op standaard laten.</p></div>
 <p class="uitleg" style="margin-top:8px">FT-818 met SCU-17: poort B met RTS. Digirig: de CP2102N-poort met RTS. IC-9700: in de set <i>MENU &gt; SET &gt; Connectors &gt; USB SEND</i> op
 <b>USB (A) RTS</b> zetten en hier poort A met RTS kiezen.</p></div>
 <div class="balk"><button type="submit">Opslaan en herstarten</button></div></section></details>"""
-    return (f"""{fout_html}{geen}{html_stappen(rol, stap)}{html_set(rol, verborgen, r)}{html_zoek(verborgen, zoekuitslag)}
+    return (f"""{fout_html}{geen}{html_stappen(rol, stap)}{html_set(rol, verborgen, r)}{"" if DELEN_PLEK in (test or "") else html_deelvraag(verborgen, r)}{html_zoek(verborgen, zoekuitslag)}
 {html_testuitzending(verborgen, r, test)}
 <form method="post" action="/radio">{verborgen}{rnode}{handmatig}</form>
 <script>function toonCat(){{var c=document.getElementById('ptt_methode').value==='CAT';

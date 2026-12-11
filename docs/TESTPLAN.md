@@ -154,12 +154,13 @@ via de hotspot.
 | H21a | SP, EP | Hotspot uit, dan **Hotspot nu weer aanzetten** (zonder bij te werken) | Hotspot binnen een halve minuut terug | ☐ |
 | H22 | SP, EP | Thuis-wifi uit (router uit), dan **Hotspot uit, thuis-wifi aan** | Binnen ± 2 min is de hotspot terug | ☐ |
 | H23 | SP, EP | USB-tethering met de telefoon (telefoon op de wifi van de Pi), dan **Controleren op nieuwe versie** | Pi heeft internet; bijwerken werkt zoals H18 | ☐ |
-| H24 | SP, EP | Radio openen | Stappenbalk *1 Zoek mijn set · 2 Gebruiken · 3 Testuitzending*; *Handmatig instellen* ingeklapt; op het steunpunt het blok *RNodes* | ☐ |
+| H24 | SP, EP | Radio openen | Stappenbalk *1 Zoek mijn set · 2 Gebruiken · 3 Testuitzending · 4 Werkte het?*; *Handmatig instellen* ingeklapt; op het steunpunt het blok *RNodes* | ☐ |
 | H25 | SP, EP | Zonder internet: **Zoek mijn set** (IC-9700) | Binnen een paar seconden zoeken; IC-9700 gevonden met *Instellingen uit een setprofiel* en de menu-tips van de set; stap 2 licht op | ☐ |
 | H26 | SP, EP | Met internet: Zoek mijn set → *Setprofielen* openklappen | *Lijst: opgehaald van ied.nl …*; knop **Lijst nu bijwerken** geeft *Setprofielen zijn bij* | ☐ |
 | H27 | SP, EP | *Setprofielen gebruiken* uit, opslaan, Zoek mijn set | Set wordt nog steeds gevonden (eigen lijst), zonder tips; daarna weer aanzetten | ☐ |
 | H28 | SP, EP | Testuitzending na *Gebruiken* | Uitslag staat bij stap 3 (niet bovenaan); stap 3 licht op | ☐ |
 | H29 | SP, EP | Op een paar tabbladen een knop in een blok onderaan (bijv. Radio → RNodes opslaan, Setprofielen → Lijst nu bijwerken, Status → Controleren) | De groene/rode melding staat in dát blok, onder de kop; de pagina springt ernaartoe; een ingeklapt blok gaat open | ☐ |
+| H30 | SP, EP | Met CAT en internet: testuitzending → stap **4 Werkte het?** → *Wat er verstuurd wordt* openen, dan **Ja, het werkt: anoniem delen** | Geen roepnaam of serienummer in de tekst; groene melding *Dank je…* in het blok; daarna *Al gedeeld op …*; blok *Werkt je set?* verdwijnt na een minuut | ☐ |
 
 ## Notities
 

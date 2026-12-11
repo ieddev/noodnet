@@ -358,8 +358,15 @@ en bij het voorstel staan de **menu-instellingen van de set** (*Instellingen op 
 bij elke versie van Noodnet, dus het werkt ook zonder internet. Heeft de Pi internet, dan haalt Zoek mijn
 set de nieuwste lijst op (een paar seconden; lukt het niet, dan gaat hij door met de bewaarde lijst).
 Daarbij gaat alleen een willekeurig installatienummer mee voor een anonieme telling: geen roepnaam en
-niets over de set. Noodnet stuurt zelf geen meldingen terug. Uitzetten of de lijst nu bijwerken: onder
-Zoek mijn set, *Setprofielen*.
+niets over de set. Uitzetten of de lijst nu bijwerken: onder Zoek mijn set, *Setprofielen*.
+
+**Delen (net als AX25Chat).** Werkt een set met CAT, dan vraagt Noodnet of je de instellingen anoniem wilt
+delen: na een geslaagde testuitzending bij stap **4 Werkte het?**, en in het blok *Werkt je set? Help
+anderen* onder de huidige set. Er gaat pas iets weg als je op **Ja, het werkt: anoniem delen** of **Nee, het
+werkt niet: anoniem delen** tikt (daarvoor is internet nodig). Onder *Wat er verstuurd wordt* zie je precies
+wat er meegaat: Hamlib-model, CAT-snelheid, handshake, mode, de naam van de geluidskaart, de USB-chip (zonder
+serienummer), versie en Hamlib-versie, en het installatienummer. Nooit je roepnaam. Niet meer vragen: vinkje
+*Vragen of ik werkende instellingen wil delen* uit onder *Setprofielen*.
 
 Instellingen in de set voor CAT (getest met de IC-9700):
 

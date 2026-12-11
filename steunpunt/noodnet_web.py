@@ -1506,6 +1506,9 @@ class Handler(BaseHTTPRequestHandler):
         if pad == "set_zoek":
             uitslag = radio.verwerk_zoek("steunpunt", inst.get("roepnaam"), herstart, verborgen())
             return self._stuur(pagina("radio", radio.html_radio("steunpunt", verborgen(), zoekuitslag=uitslag, stap="gebruik"), inst))
+        if pad == "setprofiel_delen":
+            gelukt, tekst = radio.verwerk_delen(f)
+            return self._terug("/radio", ("ok:" if gelukt else "fout:") + tekst)
         if pad == "setprofielen":
             gelukt, tekst = radio.verwerk_setprofielen(f)
             return self._terug("/radio", ("ok:" if gelukt else "fout:") + tekst)
@@ -1518,8 +1521,9 @@ class Handler(BaseHTTPRequestHandler):
             time.sleep(4)
             return self._terug("/radio", "ok:CAT ingesteld; de set gaat naar de frequentie van de gemeente. Doe nu een Testuitzending.")
         if pad == "radiotest":
-            return self._stuur(pagina("radio", radio.html_radio("steunpunt", verborgen(), stap="test",
-                                                                test=radio.verwerk_test(inst.get("roepnaam"), f)), inst))
+            uitslag = radio.verwerk_test(inst.get("roepnaam"), f)
+            return self._stuur(pagina("radio", radio.html_radio("steunpunt", verborgen(), test=uitslag,
+                                                                stap="werkte" if radio.DELEN_PLEK in uitslag else "test"), inst))
         if pad == "radio":
             fouten, diensten, r = radio.verwerk_radio("steunpunt", f, inst.get("roepnaam"), net)
             if fouten:
