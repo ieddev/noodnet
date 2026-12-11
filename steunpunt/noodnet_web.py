@@ -741,7 +741,7 @@ def pagina(actief, inhoud, inst, melding=""):
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(naam)} - beheer</title>
 <style>{CSS}</style></head><body>
 <header>{beheer.html_versie()}<b>{e(naam)}</b><span>{e(inst.get('roepnaam') or '')} &middot; Noodnet beheer</span></header>
-<nav>{nav}</nav><main>{melding}{inhoud}</main>{beheer.TIJD_SCRIPT % CSRF}</body></html>"""
+<nav>{nav}</nav><main>{melding}{inhoud}</main>{beheer.TIJD_SCRIPT % CSRF}{beheer.MELDING_SCRIPT}</body></html>"""
 
 
 if beheer.PC:                                   # op een pc: 'de Pi' wordt 'deze computer'

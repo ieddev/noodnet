@@ -685,7 +685,7 @@ komen van het tabblad Netwerk; hier alleen de poort en het zendvermogen van de P
 <label>Zendvermogen 868 <small>dBm; max 500 mW e.r.p. op 869,525 MHz</small></label><input type="number" name="txpower_868" value="{e(str(r.get('txpower_868', 14)))}" min="0" max="27">
 <p class="uitleg" style="margin-top:8px">Weet je niet welke poort welke RNode is? Trek er één uit, ververs de pagina en kijk welke verdwijnt.</p>
 <div class="balk"><button type="submit">Opslaan en herstarten</button></div></section>"""
-    geen = "" if poorten else "<div class='melding let'>Geen USB-seriële apparaten gevonden. Zijn de set en de RNodes aangesloten en aan?</div>"
+    geen = "" if poorten else "<div class='melding let vast'>Geen USB-seriële apparaten gevonden. Zijn de set en de RNodes aangesloten en aan?</div>"
     handmatig = f"""<details id="handmatig"{' open' if fouten else ''}><summary>Handmatig instellen</summary>
 <section style="margin-top:10px"><p class="uitleg">Meestal niet nodig: Zoek mijn set vult dit in. Ook voor een set zonder CAT
 (Digirig, Baofeng, GM340: RTS). De roepnaam komt van het tabblad {'Steunpunt' if rol == 'steunpunt' else 'Instellingen'}.

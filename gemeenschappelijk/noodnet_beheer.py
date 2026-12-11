@@ -203,6 +203,29 @@ def tijd_tekst():
     return time.strftime("%d-%m-%Y %H:%M"), bron
 
 
+# Meldingen bij het blok waar de knop zat: bij het versturen van een formulier onthoudt de browser het blok (zijn kop),
+# na het antwoord worden de meldingen bovenaan de pagina (groen, oranje, rood) naar dat blok verplaatst, direct onder
+# de kop, en springt de pagina erheen. Een melding met class "vast" blijft bovenaan (algemene waarschuwing).
+MELDING_SCRIPT = """<script>
+(function(){
+function kop(el){return el.querySelector(':scope > h2, :scope > h3, :scope > summary');}
+function blok(el){while(el&&el.tagName!=='MAIN'){if((el.tagName==='SECTION'||el.tagName==='DETAILS')&&kop(el))return el;el=el.parentElement;}return null;}
+function tekst(el){return (kop(el).textContent||'').replace(/\\s+/g,' ').trim();}
+document.addEventListener('submit',function(ev){try{var b=blok(ev.submitter||ev.target);
+sessionStorage.setItem('nn_blok',JSON.stringify(b?{kop:tekst(b),t:Date.now()}:{t:0}));}catch(x){}},true);
+try{var w=JSON.parse(sessionStorage.getItem('nn_blok')||'null');sessionStorage.removeItem('nn_blok');
+if(!w||!w.kop||Date.now()-w.t>300000)return;
+var main=document.querySelector('main'),doel=null;
+main.querySelectorAll('section, details').forEach(function(el){if(!doel&&kop(el)&&tekst(el)===w.kop)doel=el;});
+if(!doel)return;
+var los=[].filter.call(main.children,function(el){return el.classList.contains('melding')&&!el.classList.contains('vast');});
+if(!los.length)return;
+var k=kop(doel);for(var o=doel;o&&o!==main;o=o.parentElement){if(o.tagName==='DETAILS')o.open=true;}
+for(var i=los.length-1;i>=0;i--){k.insertAdjacentElement('afterend',los[i]);}
+los[0].style.marginTop='10px';doel.scrollIntoView({block:'start'});}catch(x){}
+})();
+</script>"""
+
 TIJD_SCRIPT = """<script>
 try{fetch('/tijd',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
 body:'csrf='+encodeURIComponent('%s')+'&ms='+Date.now()}).then(function(r){return r.text()}).then(function(t){
