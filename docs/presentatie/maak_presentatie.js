@@ -191,10 +191,10 @@ async function icoon(Icon, kleur, px = 256) {
   onderdeel("Het Noodsteunpunt", "noodsteunpunt.png", 1.974,
     "Schema van een Noodsteunpunt: 2 meter-transceiver en twee RNodes aan een Raspberry Pi, op een 12 V-accu, met een eigen wifi-hotspot.",
     "Het knooppunt tussen de straat en de hulpdiensten",
-    ["Draagbaar station van een zendamateur, op een accu", "Ontvangt de vrijwilligers via LoRa (433 en 868 MHz)",
+    ["Raspberry Pi of laptop met een 2 m-set, op een accu", "Ontvangt de vrijwilligers via LoRa (433 en 868 MHz)",
      "Zendt door via 2 meter: leesbaar, met roepnaam", "Herhaalt elke melding tot de hulpdienst bevestigt",
      "Ziet op een kaart waar de vrijwilligers zijn", "Beheer via de telefoon, met eigen wifi"],
-    "Een Noodsteunpunt bestaat uit de eigen 2 meter-set van de zendamateur, een Raspberry Pi en een of twee RNodes, op een accu. Het ontvangt de meldingen van de vrijwilligers en zendt ze door. Alleen aangemelde en goedgekeurde vrijwilligers kunnen melden. De zendamateur beheert alles via zijn telefoon, zonder internet, en ziet op een offline kaart waar zijn vrijwilligers zijn.", true);
+    "Een Noodsteunpunt bestaat uit de eigen 2 meter-set van de zendamateur, een Raspberry Pi of een Linux-laptop en een of twee RNodes, op een accu. Met een laptop is het steunpunt overal snel in te zetten, ook vanuit een auto. Het ontvangt de meldingen van de vrijwilligers en zendt ze door. Alleen aangemelde en goedgekeurde vrijwilligers kunnen melden. De zendamateur beheert alles via zijn telefoon, zonder internet, en ziet op een offline kaart waar zijn vrijwilligers zijn.", true);
   onderdeel("De Eindpost bij de hulpdienst", "eindpost.png", 1.967,
     "Schema van een Eindpost: 2 meter-transceiver aan een Raspberry Pi, met een monitor voor het M/ETHANE-scherm en een eigen wifi-hotspot.",
     "Waar de meldingen aankomen",
@@ -282,22 +282,39 @@ async function icoon(Icon, kleur, px = 256) {
   });
   s.addNotes("Vier redenen. Onafhankelijk: alles werkt op accu, met een eigen wifi en een offline kaart. Zeker: geen melding gaat verloren, want zonder bevestiging wordt herhaald. Zonder misverstanden: geen overschrijven van spraak. Open: de software is vrij beschikbaar onder de Europese open-sourcelicentie EUPL, dus elke gemeente kan het overnemen.");
 
-  // ---------- 13. Samen verder ----------
+  // ---------- 13. Ook voor de toekomst ----------
   s = pres.addSlide({ masterName: "INHOUD", sectionTitle: "Verder" });
-  s.addText("Samen verder: wat we van de gemeente vragen", { placeholder: "title" });
+  s.addText("Ook voor de toekomst", { placeholder: "title" });
+  const toekomst = [["tower", "Elke FM-set", "De verbinding naar de Eindpost is gewone packetradio. Getest met Icom, Yaesu, Baofeng en de Motorola GM340."],
+                    ["shield", "Eigen kanaal", "Met een eigen vergunning kan de regio Noodnet op een eigen kanaal draaien, versleuteld en zonder zendamateurs."],
+                    ["code", "Over te dragen", "Software en handleidingen zijn openbaar. Een regio kan Noodnet zelf beheren en aanpassen."]];
+  toekomst.forEach(([ic, kop, t], i) => {
+    const x = 0.5 + i * 3.1;
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y: 1.3, w: 2.8, h: 2.95, rectRadius: 0.12, fill: { color: C.background2 }, line: { color: C.background2 }, objectName: "kaart " + kop });
+    rondIcoon(s, ic, x + 0.3, 1.55, 0.8, C.accent1);
+    tekst(s, kop, { x: x + 0.3, y: 2.5, w: 2.3, h: 0.45, fontSize: 17, bold: true, objectName: "kop " + kop });
+    tekst(s, t, { x: x + 0.3, y: 2.98, w: 2.3, h: 1.2, fontSize: 13, valign: "top", objectName: "tekst " + kop });
+  });
+  tekst(s, "Niet afhankelijk van zendamateurs: de vrijwilligers zijn het nu al niet. Zie de notitie 'Noodnet voor veiligheidsregio's'.",
+    { x: 0.5, y: 4.45, w: 9, h: 0.5, fontSize: 15, italic: true, color: C.accent1, objectName: "kernzin" });
+  s.addNotes("Over tien, vijftien jaar zijn er veel minder zendamateurs. Noodnet hangt daar niet aan vast. Alleen de verbinding van steunpunt naar eindpost loopt nu over de amateurband, en dat is gewone packetradio: het werkt op elke FM-set, ook op professionele mobilofoons zoals de Motorola GM340. Een veiligheidsregio kan die verbinding dus op een eigen kanaal laten lopen, met een eigen vergunning en dan ook versleuteld. Alle software is openbaar, zodat een regio het zelf kan beheren. Dat is nog niet in de praktijk beproefd; daarvoor zoeken we een regio die het samen met ons wil proberen. De details staan in de notitie voor veiligheidsregio's.");
+
+  // ---------- 14. Samen verder ----------
+  s = pres.addSlide({ masterName: "INHOUD", sectionTitle: "Verder" });
+  s.addText("Samen verder: wat we vragen", { placeholder: "title" });
   const vraag = [["handshake", "Kennismaking", "met de hulpdiensten en de veiligheidsregio: past Noodnet in de crisisplannen?"],
                  ["building", "Plaats voor Eindposten", "bij gemeentehuis en hulpdiensten: noodstroom en ruimte voor een antenne."],
                  ["users", "Vrijwilligers", "helpen werven en trainen, bijvoorbeeld via EHBO, BHV of het Rode Kruis."],
-                 ["map", "Oefenen", "een gezamenlijke oefening om het netwerk in de eigen gemeente te testen."]];
+                 ["map", "Oefenen en beproeven", "een oefening in één gemeente, en later samen een eigen kanaal van de regio proberen."]];
   vraag.forEach(([ic, kop, t], i) => {
     const y = 1.2 + i * 0.95;
     rondIcoon(s, ic, 0.5, y, 0.7, C.accent1);
     tekst(s, [{ text: kop + "  ", options: { bold: true, fontSize: 18 } }, { text: t, options: { fontSize: 14 } }],
       { x: 1.4, y, w: 8.1, h: 0.7, valign: "middle", objectName: "vraag " + kop });
   });
-  s.addNotes("Wat Noodnet van de gemeente nodig heeft. Een kennismaking met de hulpdiensten en de veiligheidsregio. Een plek voor de Eindposten, met noodstroom en ruimte voor een antenne. Hulp bij het werven en trainen van vrijwilligers. En een gezamenlijke oefening. De zendamateurs brengen hun eigen apparatuur en kennis mee.");
+  s.addNotes("Wat Noodnet van gemeente en veiligheidsregio nodig heeft. Een kennismaking met de hulpdiensten en de veiligheidsregio. Een plek voor de Eindposten, met noodstroom en ruimte voor een antenne. Hulp bij het werven en trainen van vrijwilligers. En een gezamenlijke oefening, en daarna samen beproeven of Noodnet op een eigen kanaal van de regio kan draaien. De zendamateurs brengen hun eigen apparatuur en kennis mee.");
 
-  // ---------- 14. Contact ----------
+  // ---------- 15. Contact ----------
   s = pres.addSlide({ masterName: "TITEL_DONKER", sectionTitle: "Verder" });
   s.addText("Meer weten?", { placeholder: "title" });
   s.addText(NAAM, { placeholder: "body" });
@@ -308,7 +325,7 @@ async function icoon(Icon, kleur, px = 256) {
     tekst(s, t, { x: 1.1, y, w: 6, h: 0.4, fontSize: 16, color: C.background1, valign: "middle", objectName: "contact " + ic });
   });
   rondIcoon(s, "tower", 7.3, 1.6, 2.0, C.accent1);
-  s.addNotes("Vragen? Op de website staat de uitleg, op GitHub de software en de complete handleidingen. Zendamateurs, vrijwilligers en gemeenten die willen meedoen, kunnen contact opnemen via de website of per e-mail.");
+  s.addNotes("Vragen? Op de website staat de uitleg, op GitHub de software, de complete handleidingen en de notitie voor veiligheidsregio's. De app is te downloaden via de website. Zendamateurs, vrijwilligers, gemeenten en veiligheidsregio's die willen meedoen, kunnen contact opnemen via de website of per e-mail.");
 
   await pres.writeFile({ fileName: "Noodnet-presentatie.pptx" });
   if (applyTheme) await applyTheme("Noodnet-presentatie.pptx", THEME);

@@ -1,4 +1,4 @@
-// Noodnet – technische presentatie (techniekavond), pptxgenjs, zelfde stijl als maak_presentatie.js
+// Noodnet – technische presentatie, pptxgenjs, zelfde stijl als maak_presentatie.js
 //
 //   cd docs/presentatie && node maak_techniek.js   ->  Noodnet-techniek.pptx
 //
@@ -102,8 +102,8 @@ async function icoon(Icon, kleur, px = 256) {
   s.addText("Reticulum en LXMF op LoRa, AX.25 op 2 meter", { placeholder: "body" });
   rondIcoon(s, "tower", 7.3, 1.5, 2.0, C.accent1);
   tekst(s, NAAM, { x: 0.6, y: 4.2, w: 6, h: 0.35, fontSize: 14, bold: true, color: C.background1, objectName: "naam" });
-  tekst(s, "Techniekavond · van een melding op straat tot het scherm van de hulpdienst", { x: 0.6, y: 4.6, w: 7, h: 0.35, fontSize: 13, color: C.background2, objectName: "ondertitel" });
-  s.addNotes("Vanavond geen demonstratie met apparatuur, maar een kijkje onder de motorkap: welke protocollen Noodnet gebruikt, waarom juist deze, en hoe een melding van de telefoon van een vrijwilliger op het scherm van de hulpdienst komt.");
+  tekst(s, "Van een melding op straat tot het scherm van de hulpdienst", { x: 0.6, y: 4.6, w: 7, h: 0.35, fontSize: 13, color: C.background2, objectName: "ondertitel" });
+  s.addNotes("Een kijkje onder de motorkap: welke protocollen Noodnet gebruikt, waarom juist deze, en hoe een melding van de telefoon van een vrijwilliger op het scherm van de hulpdienst komt.");
 
   // ---------- 2. Ontwerpeisen ----------
   s = pres.addSlide({ masterName: "INHOUD", sectionTitle: "Inleiding" });
@@ -265,21 +265,21 @@ async function icoon(Icon, kleur, px = 256) {
   // ---------- 11. Software steunpunt & eindpost ----------
   pres.addSection({ title: "Software" });
   s = pres.addSlide({ masterName: "INHOUD", sectionTitle: "Software" });
-  s.addText("Wat draait er op de Pi?", { placeholder: "title" });
+  s.addText("Wat draait er op de Pi of laptop?", { placeholder: "title" });
   tekst(s, "Steunpunt", { x: 0.5, y: 1.15, w: 4.3, h: 0.4, fontSize: 18, bold: true, color: C.accent1, objectName: "kop steunpunt" });
-  punten(s, ["Raspberry Pi 4/5, Raspberry Pi OS (Trixie)", "rnsd (gedeelde instantie) met 1–2 RNodes",
+  punten(s, ["Raspberry Pi 4/5 (Pi OS) of Linux-laptop (Debian, Ubuntu, Mint)", "rnsd (gedeelde instantie) met 1–2 RNodes",
              "Noodnet-brug (Python): LXMF ↔ NN1, wachtrij, aanmeldingen, beheeropdrachten",
              "Direwolf als modem (KISS, poort 8001)", "Hamlib rigctld: frequentie, mode en vermogen via CAT, bewaakt",
-             "Beheerpagina (Python) op poort 8080, via eigen hotspot (hostapd + dnsmasq, 10.42.0.1)",
+             "Beheerpagina (Python) op poort 8080; op de Pi via eigen hotspot (hostapd + dnsmasq, 10.42.0.1)",
              "Offline kaart (PDOK) met posities (Leaflet)"],
          { x: 0.5, y: 1.6, w: 4.3, h: 3.5, fontSize: 12.5 });
   tekst(s, "Eindpost", { x: 5.2, y: 1.15, w: 4.3, h: 0.4, fontSize: 18, bold: true, color: C.accent1, objectName: "kop eindpost" });
-  punten(s, ["Raspberry Pi 4/5 met bureaublad", "Direwolf + rigctld, zelfde set-instellingen",
+  punten(s, ["Raspberry Pi 4/5 met bureaublad, of Linux-laptop", "Direwolf + rigctld, zelfde set-instellingen",
              "ax25_to_mqtt (Python): frames samenvoegen, ACK sturen, dubbele herkennen, logboek",
              "Mosquitto (MQTT) als doorgeefluik", "Node-RED: M/ETHANE-scherm (dashboard) en kaart (Worldmap)",
-             "Beheerpagina op poort 8080, eigen hotspot", "Alles als systemd-diensten, met bewakers"],
+             "Beheerpagina op poort 8080", "Alles als systemd-diensten, met bewakers"],
          { x: 5.2, y: 1.6, w: 4.3, h: 3.5, fontSize: 12.5 });
-  s.addNotes("Beide rollen draaien op een Raspberry Pi 4 of 5. Alles is gewone open-source software, aan elkaar geknoopt met een paar Python-programma's en systemd. Een Pi 3 is te zwak: de USB trekt de set plus twee RNodes niet.");
+  s.addNotes("Beide rollen draaien op een Raspberry Pi 4 of 5. Alles is gewone open-source software, aan elkaar geknoopt met een paar Python-programma's en systemd. Een Pi 3 is te zwak voor een steunpunt: de USB trekt de set plus twee RNodes niet. Op een Linux-laptop worden beide rollen geïnstalleerd; je start er één tegelijk via het menu. Daar draait alles als gebruikersdienst, zonder hotspot, en met een eigen Reticulum-instantie zodat Sideband of NomadNet op dezelfde laptop niet in de weg zitten.");
 
   // ---------- 12. Netwerkbestand ----------
   s = pres.addSlide({ masterName: "INHOUD", sectionTitle: "Software" });
@@ -307,8 +307,8 @@ async function icoon(Icon, kleur, px = 256) {
   s.addText("Installeren en beheren zonder Linux-kennis", { placeholder: "title" });
   code(s, [["bash <(curl -sL https://raw.githubusercontent.com/ieddev/noodnet/main/installeer.sh)", "8FD18F"]], 0.5, 1.15, 9.0, 0.45, 11);
   kaartjes(s, [
-    ["download", "Eén opdracht", "Kies steunpunt of eindpost; de rest gaat vanzelf. Bijwerken met één knop op de beheerpagina."],
-    ["plug", "Zoek mijn set", "Herkent de set via USB en zet CAT goed (o.a. Icom IC-9700/705/7100, Yaesu FT-991/817/857, Kenwood TS-2000)."],
+    ["download", "Eén opdracht", "Op een Pi of Linux-laptop; de rest gaat vanzelf. Bijwerken met één knop op de beheerpagina."],
+    ["plug", "Zoek mijn set", "Herkent sets met CAT via USB. Getest: IC-9700, FT-818, en via Digirig ook Baofeng en Motorola GM340."],
     ["mobile", "Beheer met de telefoon", "Via de eigen wifi: status, radio, netwerk, vrijwilligers, kaart, back-up, uitzetten."],
     ["check", "Testplan en handleidingen", "Testplan om af te vinken; procedure, beheerder- en vrijwilligershandleiding als PDF."]],
     0.5, 1.8, 2, 4.4, 1.5, 0.2, 0.2, 12);
@@ -323,11 +323,23 @@ async function icoon(Icon, kleur, px = 256) {
              "Alleen Android; de app is afgeleid van Sideband (CC BY-NC-SA): gratis, nooit commercieel",
              "Positie alleen als de melder ter plaatse is; adressen worden (offline) niet omgezet naar de kaart",
              "Afhankelijk van mensen: getrainde vrijwilligers en bemande steunpunten",
+             "Afhankelijk van Reticulum en Sideband: versies staan vast (rns 1.6.1); ophogen pas na een test met de app",
              "Nog in de testfase: pilots moeten uitwijzen wat werkt"],
-         { x: 0.5, y: 1.2, w: 9.0, h: 3.9, fontSize: 15, paraSpaceAfter: 9 });
-  s.addNotes("Geen systeem doet alles. LoRa heeft een beperkt bereik, 1200 baud is traag, en de app werkt alleen op Android. Het belangrijkste: het blijft mensenwerk. De techniek zorgt dat een melding aankomt; de mensen zorgen dat er een goede melding is.");
+         { x: 0.5, y: 1.2, w: 9.0, h: 3.9, fontSize: 14, paraSpaceAfter: 7 });
+  s.addNotes("Geen systeem doet alles. LoRa heeft een beperkt bereik, 1200 baud is traag, en de app werkt alleen op Android. Reticulum ontwikkelt snel: versie 1.6.2 weigerde ineens announces zonder stamp, waardoor een nieuw steunpunt de app niet meer kon controleren. Daarom staan de versies nu vast en testen we voordat we ophogen. Het belangrijkste: het blijft mensenwerk. De techniek zorgt dat een melding aankomt; de mensen zorgen dat er een goede melding is.");
 
-  // ---------- 15. Naast andere systemen ----------
+  // ---------- 15. Overdraagbaar ----------
+  s = pres.addSlide({ masterName: "INHOUD", sectionTitle: "Afsluiting" });
+  s.addText("Overdraagbaar: ook zonder zendamateurs", { placeholder: "title" });
+  kaartjes(s, [
+    ["tower", "Elke FM-set", "De 2 m-schakel is gewone AX.25 op 1200 Bd: werkt op elke FM-set met audio, ook professionele (GM340 getest)."],
+    ["lock", "Eigen kanaal", "Met een vergunning van de RDI op een kanaal van de veiligheidsregio; dan mag de inhoud versleuteld."],
+    ["file", "Wat verandert", "Frequentielijst uit het netwerkbestand, stationsnaam volgens vergunning, versleuteling per regio."],
+    ["layer", "Of helemaal Reticulum", "De eindpost zelf in het Reticulum-net, via een LoRa-ruggengraat of IP; geen omzetting naar 2 m."]],
+    0.5, 1.2, 2, 4.4, 1.75, 0.2, 0.25, 12);
+  s.addNotes("Over tien, vijftien jaar zijn er veel minder zendamateurs. Alleen de schakel van steunpunt naar eindpost hangt aan de amateurband, en die is gewone packetradio. Een veiligheidsregio kan die op een eigen kanaal laten lopen, met een eigen vergunning, en dan mag de inhoud ook versleuteld worden; het adres blijft leesbaar zodat herhalingen en bevestigingen blijven werken. In de software verandert dan de frequentielijst, de stationsnaam en er komt versleuteling bij. Of de eindpost doet zelf mee in het Reticulum-net. Het staat uitgewerkt in de notitie 'Noodnet voor veiligheidsregio's' op GitHub. Beproefd is het nog niet.");
+
+  // ---------- 16. Naast andere systemen ----------
   s = pres.addSlide({ masterName: "INHOUD", sectionTitle: "Afsluiting" });
   s.addText("Naast andere systemen, niet in plaats van", { placeholder: "title" });
   kaartjes(s, [
@@ -338,7 +350,7 @@ async function icoon(Icon, kleur, px = 256) {
     0.5, 1.2, 2, 4.4, 1.75, 0.2, 0.25, 12.5);
   s.addNotes("Noodnet hoeft niet te winnen van MeshCore, Winlink of een spraaknet. Elk heeft zijn eigen sterke kant. Noodnet richt zich op één ding: een gestructureerde melding van een getrainde burger, aantoonbaar bij de hulpdienst. Het combineert prima met een spraaknet voor overleg en met Winlink of APRS voor verkeer over grotere afstand.");
 
-  // ---------- 16. Meedoen ----------
+  // ---------- 17. Meedoen ----------
   s = pres.addSlide({ masterName: "TITEL_DONKER", sectionTitle: "Afsluiting" });
   s.addText("Vragen? Meedoen?", { placeholder: "title" });
   s.addText(NAAM, { placeholder: "body" });
